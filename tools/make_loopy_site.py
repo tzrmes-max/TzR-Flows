@@ -61,6 +61,8 @@ STYLE = """<style>
   .workspace-nav, .lf-hide, #sampleprep, #samplesview, #projectsview, .flow-backup-links,
   details:has(> #bootscreen) { display: none !important; }
   .lf-legal { margin-top: 28px; }
+  /* LOOP.Y Flow's published packages already carry the Bluetooth controller (tools/add_ctl.py): no separate ctl.img */
+  #ble { display: none !important; }
 </style>
 """
 
@@ -183,6 +185,7 @@ def installer(catalog, approvals=None):
     page = rep(page, "<!--LF-LEGAL-->", LEGAL)          # after that: the notice names DnBOX itself
     lib = "\n".join(strip_module((SRC / "web" / f).read_text(encoding="utf-8")) for f in LIBS)
     page = rep(page, "/*LIB*/", lib)
+    page = rep(page, '<details class="model" id="modeldetails" open>', '<details class="model" id="modeldetails">')
     page = rep(page, "/*CATALOG*/", json.dumps(catalog, separators=(",", ":")))
     if approvals:                                       # the packages the owner published (--firmware)
         page = rep(page, "const NIGHTLY_PUBLISHER_APPROVALS = Object.freeze({});",
