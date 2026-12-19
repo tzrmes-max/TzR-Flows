@@ -48,9 +48,9 @@ a{color:#3cc8ff}
   </div>
   <div class="tools" id="tools" hidden>
     <label>Speed <select id="speed">
-      <option value="4">Light: least MIDI traffic</option>
-      <option value="2">Normal</option>
-      <option value="1" selected>Fastest</option>
+      <option value="light">Light: least MIDI traffic</option>
+      <option value="normal" selected>Normal</option>
+      <option value="fast">Fast</option>
     </select></label>
     <label>Keyboard port <select id="port"></select></label>
     <div class="stats" id="stats">–</div>
@@ -159,7 +159,7 @@ function lfChannel(got) {
   function fit() {
     const st = $('stage'), s = Math.max(120, Math.floor(Math.min(st.clientWidth, st.clientHeight) - 20));
     cv.style.width = cv.style.height = s + 'px';
-    const px = Math.max(240, Math.round(s * (window.devicePixelRatio || 1)));
+    const px = Math.max(240, Math.min(1200, Math.round(s * (window.devicePixelRatio || 1))));
     if (cv.width !== px) { cv.width = cv.height = px; dirty = true; }
     const k = Math.ceil(px / 240);
     if (big.width !== 240 * k) big.width = big.height = 240 * k;
@@ -182,13 +182,17 @@ function lfChannel(got) {
   // tries SysEx first, then channel 15, until messages come; then it keeps that one.
   let access = null, out = null, lastMsg = 0, lastStart = 0, expect = -1, lastRefresh = 0, version = '';
   let mode = 0, modeSince = 0, gotAny = false, liveSince = 0, lastScan = 0;
-  let msgs = 0, bytes = 0, frames = 0, gaps = 0, unacked = 0, lastSeq = 0, lastAck = 0;
+  let msgs = 0, bytes = 0, frames = 0, gaps = 0, unacked = 0, lastSeq = 0, lastAck = 0, acksOut = 0, startsOut = 0;
   function status(text, kind) { $('status').textContent = text; $('dot').className = 'dot' + (kind ? ' ' + kind : ''); }
   function hint(html) { const h = $('hint'); h.hidden = !html; if (html) h.innerHTML = html; }
-  let speed = '1';
-  try { speed = localStorage.getItem('lf-screen-speed2') || '1'; } catch (e) {}
+  // 1.0.18: one message every N USB batches (2,000 a second). Inside Loopy (channel 15) each message is some 20 MIDI
+  // messages through Loopy, and too many of them stalled it after a few minutes: there the speeds are much lower.
+  const DIV = { sysex: { light: 16, normal: 8, fast: 2 }, ch15: { light: 64, normal: 32, fast: 16 } };
+  let speed = 'normal';
+  try { speed = localStorage.getItem('lf-screen-speed3') || 'normal'; } catch (e) {}
+  if (!DIV.sysex[speed]) speed = 'normal';
   $('speed').value = speed;
-  $('speed').onchange = () => { speed = $('speed').value; try { localStorage.setItem('lf-screen-speed2', speed); } catch (e) {} start(); };
+  $('speed').onchange = () => { speed = $('speed').value; try { localStorage.setItem('lf-screen-speed3', speed); } catch (e) {} start(); };
   $('gear').onclick = () => { const t = $('tools'); t.hidden = !t.hidden; $('gear').setAttribute('aria-expanded', String(!t.hidden)); fit(); };
 
   // ---- MIDI ----
@@ -199,7 +203,7 @@ function lfChannel(got) {
       else out.send(op === 0x70 ? [0xF0, 0x7D, 0x4C, op, arg & 127, 1, 0xF7] : [0xF0, 0x7D, 0x4C, op, arg & 127, 0xF7]);
     } catch (e) {}
   }
-  function start() { lastStart = Date.now(); send(0x70, +speed); if (!gotAny) refresh(); }
+  function start() { lastStart = Date.now(); startsOut++; send(0x70, DIV[mode ? 'ch15' : 'sysex'][speed]); if (!gotAny) refresh(); }
   function stop() { send(0x71); }
   function refresh() { const now = Date.now(); if (now - lastRefresh > 5000) { lastRefresh = now; send(0x72); } }
   function got(d) {
@@ -217,7 +221,7 @@ function lfChannel(got) {
     }
     if (unacked >= 8) ack();
   }
-  function ack() { if (unacked) { unacked = 0; lastAck = Date.now(); send(0x73, lastSeq); } }
+  function ack() { if (unacked) { unacked = 0; lastAck = Date.now(); acksOut++; send(0x73, lastSeq); } }
   function onMessage(e) {
     const d = e.data;
     if (!d || !d.length) return;
@@ -273,9 +277,10 @@ function lfChannel(got) {
   }
   setInterval(() => { if (unacked && Date.now() - lastAck > 25) ack(); }, 25);
   setInterval(() => {
-    $('stats').textContent = `${mode ? 'channel 15' : 'SysEx'} · ${msgs} messages/s · ${(bytes / 1024).toFixed(1)} KB/s · ` +
-      `${frames} frames/s · ${gaps} gaps`;
-    msgs = bytes = frames = 0;
+    const quiet = lastMsg ? Math.round((Date.now() - lastMsg) / 1000) : 0;
+    $('stats').textContent = `${mode ? 'channel 15' : 'SysEx'} · in ${msgs} messages/s, ${(bytes / 1024).toFixed(1)} KB/s · ` +
+      `out ${acksOut} ACK, ${startsOut} START · ${frames} frames/s · ${gaps} gaps` + (quiet > 2 ? ` · nothing for ${quiet} s` : '');
+    msgs = bytes = frames = acksOut = startsOut = 0;
     tick();
   }, 1000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') start(); else stop(); });
