@@ -1,6 +1,6 @@
 # LOOP.Y Flow
 
-Custom firmware that turns the M-VAVE SMK-37 into a controller for Loopy Pro. By TzR Flows.
+Custom firmware that turns the M-VAVE SMK-37 into a controller for Loopy Pro. By TzR Flows: [YouTube](https://www.youtube.com/@tzrflows4237) · [Facebook](https://www.facebook.com/p/Tzr-Flows-100083032037176/)
 
 ![LOOP.Y Flow on an SMK-37 Elite, with Loopy Pro on the iPad](docs/images/loopy-flow-rig.jpg)
 
@@ -68,6 +68,8 @@ The many hours that went into it were for that community. Thank you, too, to eve
 The open-source revolution is changing the rules of the game again. Together, we can build really impressive tools, made to fit each one of us.
 
 — TzR Flows
+
+Demo videos, live looping and ways to get in touch: [TzR Flows on YouTube](https://www.youtube.com/@tzrflows4237) · [TzR Flows on Facebook](https://www.facebook.com/p/Tzr-Flows-100083032037176/)
 
 ## License
 
