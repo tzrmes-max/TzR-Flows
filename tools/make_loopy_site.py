@@ -6,6 +6,7 @@
   install/index.html  the web installer (Web MIDI, Chrome or Edge): DnBOX's installer (web/x0x_installer.html)
                       with the LOOP.Y Flow name, colours and links; its install code is not changed
   try/index.html      the simulator: the firmware's own code compiled to WebAssembly (copied from --sim)
+  tzr/index.html      TzR Flows: its logo, YouTube and Facebook (web/tzr_flows.html)
   firmware/           published packages (none yet: the installer takes a local .fwsc file)
 
   The site shows the version in web/RELEASED, the last one the owner has tested on his keyboard. Build the
@@ -41,9 +42,9 @@ STYLE = """<style>
   .home.brand b { background: linear-gradient(90deg, #ff6a3d, #ff3cc8 52%, #3cc8ff); -webkit-background-clip: text;
     background-clip: text; color: transparent; }
   .home.brand svg { width: 34px; height: 34px; }
-  .home.brand small { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600;
-    color: var(--dim); letter-spacing: .03em; }
-  .home.brand small img { width: 24px; height: 24px; border-radius: 50%; }
+  .lf-by { display: inline-flex; align-items: center; gap: 7px; margin-inline-start: 10px; font-size: 13px;
+    font-weight: 600; color: var(--dim); letter-spacing: .03em; text-decoration: none; vertical-align: middle; }
+  .lf-by img { width: 24px; height: 24px; border-radius: 50%; }
   .lf-next { margin: 14px 0 4px; padding: 12px 16px; border-radius: 14px; border: 1px solid transparent;
     background: linear-gradient(var(--card), var(--card)) padding-box,
       linear-gradient(90deg, #ff6a3d, #ff3cc8 52%, #3cc8ff) border-box; }
@@ -109,7 +110,7 @@ def installer(catalog):
     page = rep(page, "<title>DnBOX · Install and data</title>", "<title>Install LOOP.Y Flow</title>")
     page = rep(page, '<html lang="en">', '<html lang="en" data-theme="dark">')
     page = rep(page, '<link rel="stylesheet" href="../site.css">\n', '<link rel="stylesheet" href="../site.css">\n' + STYLE)
-    page = rep(page, '<a class="home" href="../">DnBOX</a>', f'<a class="home brand" href="../">{FLOWER}<b>LOOP.Y Flow</b><small><img src="../assets/tzr-flows-128.png" alt="" width="24" height="24">By TzR Flows</small></a>')
+    page = rep(page, '<a class="home" href="../">DnBOX</a>', f'<a class="home brand" href="../">{FLOWER}<b>LOOP.Y Flow</b></a><a class="lf-by" href="../tzr/"><img src="../assets/tzr-flows-128.png" alt="" width="24" height="24">By TzR Flows</a>')
     page = rep(page, '  <p data-t="intro"></p>\n', '  <p data-t="intro"></p>\n' + NOTE)
     page = rep(page, 'href="../manual/" data-t="manual"', f'href="{REPO}#readme" data-t="manual"', 2)
     page = rep(page, 'href="../new/" data-t="whatsnew"', f'href="{REPO}/blob/main/CHANGELOG.md" data-t="whatsnew"', 2)
@@ -154,6 +155,8 @@ def main():
     if landing.count("__LF_VERSION__") != 1:
         raise SystemExit("loopy_landing.html: expected 1 __LF_VERSION__")
     (out / "index.html").write_text(landing.replace("__LF_VERSION__", released()), encoding="utf-8")
+    (out / "tzr").mkdir()
+    shutil.copy(SRC / "web" / "tzr_flows.html", out / "tzr" / "index.html")      # TzR Flows: YouTube and Facebook
     if a.sim:
         if f"LOOP.Y Flow</span> {released()} · simulator" not in a.sim.read_text(encoding="utf-8"):
             raise SystemExit(f"the simulator isn't {released()} (web/RELEASED): build it from that version's firmware")
