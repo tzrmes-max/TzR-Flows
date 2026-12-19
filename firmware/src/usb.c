@@ -1051,9 +1051,9 @@ static void sysex_byte(uint8_t b)
             apc40_introduction_reply();
         }
 #if X0X_TZR_SCREEN
-        /* LOOP.Y Flow 1.0.17: the screen viewer, F0 7D 4C op [arg] F7 (app/tzr_screen.h) */
+        /* LOOP.Y Flow 1.0.17: the screen viewer, F0 7D 4C op [arg [flags]] F7 (app/tzr_screen.h) */
         if (usb.sx_len >= 5u && usb.sysex[1] == 0x7Du && usb.sysex[2] == 0x4Cu)
-            tzr_scr_cmd(usb.sysex[3], usb.sx_len >= 6u ? usb.sysex[4] : 0u);
+            tzr_scr_cmd(usb.sysex[3], usb.sx_len >= 6u ? usb.sysex[4] : 0u, 0u, usb.sx_len >= 7u ? usb.sysex[5] : 0u);
 #endif
         for (i = 0; ok && i < 6u; i++)
             ok = usb.sysex[i] == UBOOT_KEY[i];
@@ -1133,6 +1133,14 @@ static void ep1_rx(void)
         uint32_t port2 = 0u;                                   /* LOOP.Y Flow: a packet for the Drums port */
 #if X0X_SEQ_PORT
         port2 = ep1rx[i] >> 4;
+#endif
+#if X0X_TZR_SCREEN
+        /* LOOP.Y Flow 1.0.17B: the screen viewer inside an AUv3 host, where iOS passes no SysEx: channel 15's
+         * CC 103-106 on either port (app/tzr_screen.h). Taken here, they go nowhere else. */
+        if (cin == 0xBu && ep1rx[i + 1] == 0xBEu && ep1rx[i + 2] >= 0x67u && ep1rx[i + 2] <= 0x6Au) {
+            tzr_scr_cmd((uint8_t)(0x70u + ep1rx[i + 2] - 0x67u), ep1rx[i + 3], 1u, 1u);
+            continue;
+        }
 #endif
         if (port2 && cin >= 4u && cin <= 7u) {
             /* LOOP.Y Flow: SysEx (Device Inquiry, the installer) only on port 1 */

@@ -113,7 +113,12 @@ def rep(page, old, new, count=1):
     return page.replace(old, new)
 
 
-PKG = re.compile(r"LOOP\.Y-Flow-(\d+\.\d+\.\d+)-SMK37-(Elite|Pro)-(midi-only|screen)\.fwsc")
+PKG = re.compile(r"LOOP\.Y-Flow-(\d+\.\d+\.\d+[A-Z]?)-SMK37-(Elite|Pro)-(midi-only|screen)\.fwsc")
+# 1.0.17B: a second take of one package (the screen version), after 1.0.17
+def vkey(v):
+    m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)([A-Z]?)", v)
+    return tuple(int(x) for x in m.groups()[:3]) + (ord(m.group(4)) - 64 if m.group(4) else 0,)
+
 # One entry for each package, named for its keyboard: the MIDI-only package is the official version (STABLE), the
 # screen version is experimental (ALPHA)
 NAMES = {"midi-only": ("{v} STABLE · SMK-37 {m}", "the official version, MIDI only"),
@@ -139,7 +144,7 @@ def published(fw_dir, out, info=package_info):
                                       check=True).stdout.strip()
     commit, tree = rev("HEAD"), rev("HEAD:firmware")
     versions, approvals = {}, {}
-    order = lambda f: (lambda m: (tuple(-int(x) for x in m.group(1).split(".")), m.group(3) == "screen",
+    order = lambda f: (lambda m: (tuple(-x for x in vkey(m.group(1))), m.group(3) == "screen",
                                   m.group(2) == "Pro"))(PKG.fullmatch(f.name) or PKG.fullmatch("LOOP.Y-Flow-0.0.0-SMK37-Pro-screen.fwsc"))
     for f in sorted(fw_dir.glob("*.fwsc"), key=order):    # newest first; Elite, then Pro; STABLE, then ALPHA
         m = PKG.fullmatch(f.name)

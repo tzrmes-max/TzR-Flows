@@ -449,7 +449,7 @@ EXPORT("sim_start") void sim_start(void) { smk_clip_set(1u); }
 /* LOOP.Y Flow 1.0.17: the screen version (firmware/src/app/tzr_screen.h): the viewer's words, and the main loop and
  * one USB batch of ep1_tx, its packets in sim_scr_ep (tests: screen_e2e_test.mjs) */
 static uint8_t sim_scr_ep_buf[64];
-EXPORT("sim_scr_cmd") void sim_scr_cmd(int op, int arg) { tzr_scr_cmd((uint8_t)op, (uint8_t)arg); }
+EXPORT("sim_scr_cmd") void sim_scr_cmd(int op, int arg, int mode, int flags) { tzr_scr_cmd((uint8_t)op, (uint8_t)arg, (uint8_t)mode, (uint8_t)flags); }
 EXPORT("sim_scr_pump") int sim_scr_pump(uint32_t now) { tzr_scr_poll(now, TZR_VERSION); return (int)tzr_scr_take(sim_scr_ep_buf, 0); }
 EXPORT("sim_scr_ep") uint8_t *sim_scr_ep(void) { return sim_scr_ep_buf; }
 #endif

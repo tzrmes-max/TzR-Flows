@@ -11,7 +11,11 @@
 #define TZR_BY "By TzR Flows"
 #endif
 #ifndef TZR_VERSION
+#if X0X_TZR_SCREEN
+#define TZR_VERSION "1.0.17B"            /* the screen version's second take: only the screen changed */
+#else
 #define TZR_VERSION "1.0.17"
+#endif
 #endif
 #ifndef TZR_MODEL
 #if defined(X0X_USB_37PRO)

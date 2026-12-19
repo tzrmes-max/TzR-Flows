@@ -47,10 +47,9 @@ button,select{font:inherit;color:inherit}
   </div>
   <div class="tools" id="tools" hidden>
     <label>Speed <select id="speed">
-      <option value="8">Light: least MIDI traffic</option>
-      <option value="4" selected>Normal</option>
-      <option value="2">Fast</option>
-      <option value="1">Fastest</option>
+      <option value="4">Light: least MIDI traffic</option>
+      <option value="2">Normal</option>
+      <option value="1" selected>Fastest</option>
     </select></label>
     <label>Keyboard port <select id="port"></select></label>
     <div class="stats" id="stats">–</div>
@@ -59,38 +58,84 @@ button,select{font:inherit;color:inherit}
   </div>
 </div>
 <script>
-// DECODER-BEGIN: LOOP.Y Flow's screen messages (firmware/src/app/tzr_screen.h). m: one SysEx message, F0 to F7.
-// put(index, rgb565) for each pixel of a TILE (index = y * 240 + x). Returns {op, seq, version?} or null.
-function lfDecode(m, put) {
-  const n = m.length;
-  if (n < 5 || m[0] !== 0xF0 || m[1] !== 0x7D || m[2] !== 0x4C || m[n - 1] !== 0xF7) return null;
-  const op = m[3] >> 5, seq = m[3] & 31;
-  if (op === 1) {
-    let version = '';
-    for (let i = 8; i < n - 1; i++) version += String.fromCharCode(m[i]);
-    return { op, seq, version };
-  }
-  if (op !== 0 || n < 8) return { op, seq };
-  const v = m[4] << 14 | m[5] << 7 | m[6], t = v >> 8;
-  let p = v & 255;
-  if (t >= 225) return { op, seq };
-  const raw = [];
-  for (let i = 7; i < n - 1;) {
-    const top = m[i++];
-    for (let j = 0; j < 7 && i < n - 1; j++) raw.push(m[i++] | ((top >> j) & 1) << 7);
-  }
-  const tx = (t % 15) * 16, ty = ((t / 15) | 0) * 16;
-  for (let k = 0; k < raw.length && p < 256;) {
-    const c = raw[k++];
-    if (c >= 0x80) {
-      const s = raw[k] << 8 | raw[k + 1];
-      k += 2;
-      for (let r = 0; r < c - 0x7E && p < 256; r++, p++) put((ty + (p >> 4)) * 240 + tx + (p & 15), s);
-    } else {
-      for (let r = 0; r <= c && p < 256; r++, p++, k += 2) put((ty + (p >> 4)) * 240 + tx + (p & 15), raw[k] << 8 | raw[k + 1]);
+// DECODER-BEGIN: LOOP.Y Flow's screen messages (firmware/src/app/tzr_screen.h, protocol 2). lfDecoder() returns
+// decode(m, put): m is one message, F0 to F7; put(index, rgb565) for each pixel that arrives (index = y * 240 + x).
+// It returns {op, seq, version?}, or null when m isn't a screen message.
+function lfDecoder() {
+  const parts = new Map();                       // palette tiles still arriving: tile -> {need, bytes}
+  const draw = (t, put, p, c) => put((((t / 15) | 0) * 16 + (p >> 4)) * 240 + (t % 15) * 16 + (p & 15), c);
+  return function decode(m, put) {
+    const n = m.length;
+    if (n < 5 || m[0] !== 0xF0 || m[1] !== 0x7D || m[2] !== 0x4C || m[n - 1] !== 0xF7) return null;
+    const op = m[3] >> 5, seq = m[3] & 31;
+    if (op === 1) {
+      let version = '';
+      for (let i = 8; i < n - 1; i++) version += String.fromCharCode(m[i]);
+      parts.clear();
+      return { op, seq, version };
     }
-  }
-  return { op, seq };
+    const nh = op === 2 ? 2 : 3, raw = [];
+    for (let i = 4 + nh; i < n - 1;) {
+      const top = m[i++];
+      for (let j = 0; j < 7 && i < n - 1; j++) raw.push(m[i++] | ((top >> j) & 1) << 7);
+    }
+    if (op === 0) {                                // RLE: tile << 8 | first pixel
+      const v = m[4] << 14 | m[5] << 7 | m[6], t = v >> 8;
+      let p = v & 255;
+      if (t >= 225) return { op, seq };
+      for (let k = 0; k < raw.length && p < 256;) {
+        const c = raw[k++];
+        if (c >= 0x80) {
+          const s = raw[k] << 8 | raw[k + 1];
+          k += 2;
+          for (let r = 0; r < c - 0x7E && p < 256; r++, p++) draw(t, put, p, s);
+        } else {
+          for (let r = 0; r <= c && p < 256; r++, p++, k += 2) draw(t, put, p, raw[k] << 8 | raw[k + 1]);
+        }
+      }
+      return { op, seq };
+    }
+    const t = m[4] << 7 | m[5];                    // PALETTE: k, k colours, the indices
+    if (t >= 225) return { op, seq };
+    if (op === 2) {
+      const k = raw[0], b = k <= 1 ? 0 : k === 2 ? 1 : k <= 4 ? 2 : 4;
+      parts.set(t, { need: 1 + 2 * k + 32 * b, bytes: raw.slice() });
+    } else {
+      const part = parts.get(t);
+      if (!part || part.bytes.length !== m[6] * 35) { parts.delete(t); return { op, seq, lost: true }; }
+      part.bytes.push(...raw);
+    }
+    const part = parts.get(t);
+    if (part.bytes.length >= part.need) {
+      const d = part.bytes, k = d[0], b = k <= 1 ? 0 : k === 2 ? 1 : k <= 4 ? 2 : 4, mask = (1 << b) - 1;
+      for (let p = 0; p < 256; p++) {
+        const i = b ? (d[1 + 2 * k + ((p * b) >> 3)] >> ((p * b) & 7)) & mask : 0;
+        draw(t, put, p, d[1 + 2 * i] << 8 | d[2 + 2 * i]);
+      }
+      parts.delete(t);
+    }
+    return { op, seq };
+  };
+}
+// lfChannel(got) returns feed(data): data is one Web MIDI event; channel 15's CC 102 (the length) and Poly AT
+// pairs become whole messages again, F0 to F7, for got(m). Everything else is passed over.
+function lfChannel(got) {
+  let cur = null;
+  return function feed(d) {
+    for (let i = 0; i < d.length;) {
+      const s = d[i];
+      if (s < 0x80 || s >= 0xF8) { i++; continue; }
+      if (s >= 0xF0) break;
+      const a = d[i + 1], b = d[i + 2];
+      i += (s & 0xF0) === 0xC0 || (s & 0xF0) === 0xD0 ? 2 : 3;
+      if (s === 0xBE && a === 0x66) cur = { n: b, bytes: [0xF0] };
+      else if (s === 0xAE && cur) {
+        cur.bytes.push(a);
+        if (cur.bytes.length - 1 < cur.n) cur.bytes.push(b);
+        if (cur.bytes.length - 1 >= cur.n) { cur.bytes.push(0xF7); const m = Uint8Array.from(cur.bytes); cur = null; got(m); }
+      }
+    }
+  };
 }
 // DECODER-END
 (() => {
@@ -108,6 +153,7 @@ function lfDecode(m, put) {
   pix.fill(0xFF000000);
   let dirty = true;
   const put = (i, c) => { pix[i] = LUT[c]; };
+  const decode = lfDecoder();
 
   function fit() {
     const st = $('stage'), s = Math.max(120, Math.floor(Math.min(st.clientWidth, st.clientHeight) - 20));
@@ -131,41 +177,65 @@ function lfDecode(m, put) {
   }
 
   // ---- state and words ----
+  // mode: 0 SysEx (the app on its own), 1 channel 15 (inside an AUv3 host, where iOS passes no SysEx). The page
+  // tries SysEx first, then channel 15, until messages come; then it keeps that one.
   let access = null, out = null, lastMsg = 0, lastStart = 0, expect = -1, lastRefresh = 0, version = '';
-  let msgs = 0, bytes = 0, frames = 0;
+  let mode = 0, modeSince = 0, gotAny = false, liveSince = 0, lastScan = 0;
+  let msgs = 0, bytes = 0, frames = 0, gaps = 0, unacked = 0, lastSeq = 0, lastAck = 0;
   function status(text, kind) { $('status').textContent = text; $('dot').className = 'dot' + (kind ? ' ' + kind : ''); }
   function hint(html) { const h = $('hint'); h.hidden = !html; if (html) h.innerHTML = html; }
-  let speed = '4';
-  try { speed = localStorage.getItem('lf-screen-speed') || '4'; } catch (e) {}
+  let speed = '1';
+  try { speed = localStorage.getItem('lf-screen-speed2') || '1'; } catch (e) {}
   $('speed').value = speed;
-  $('speed').onchange = () => { speed = $('speed').value; try { localStorage.setItem('lf-screen-speed', speed); } catch (e) {} start(); };
+  $('speed').onchange = () => { speed = $('speed').value; try { localStorage.setItem('lf-screen-speed2', speed); } catch (e) {} start(); };
   $('gear').onclick = () => { const t = $('tools'); t.hidden = !t.hidden; $('gear').setAttribute('aria-expanded', String(!t.hidden)); fit(); };
 
   // ---- MIDI ----
-  function send(bytesOut) { if (out) try { out.send(bytesOut); } catch (e) {} }
-  function start() { lastStart = Date.now(); send([0xF0, 0x7D, 0x4C, 0x70, +speed, 0xF7]); }
-  function stop() { send([0xF0, 0x7D, 0x4C, 0x71, 0xF7]); }
-  function refresh() { const now = Date.now(); if (now - lastRefresh > 1500) { lastRefresh = now; send([0xF0, 0x7D, 0x4C, 0x72, 0xF7]); } }
+  function send(op, arg = 0) {                    // op 0x70 START, 0x71 STOP, 0x72 REFRESH, 0x73 ACK
+    if (!out) return;
+    try {
+      if (mode) out.send([0xBE, 0x67 + (op - 0x70), arg & 127]);
+      else out.send(op === 0x70 ? [0xF0, 0x7D, 0x4C, op, arg & 127, 1, 0xF7] : [0xF0, 0x7D, 0x4C, op, arg & 127, 0xF7]);
+    } catch (e) {}
+  }
+  function start() { lastStart = Date.now(); send(0x70, +speed); }
+  function stop() { send(0x71); }
+  function refresh() { const now = Date.now(); if (now - lastRefresh > 5000) { lastRefresh = now; send(0x72); } }
+  function got(d) {
+    const r = decode(d, put);
+    if (!r) return;
+    msgs++; bytes += d.length; lastMsg = Date.now(); gotAny = true;
+    if (!liveSince) liveSince = lastMsg;
+    lastSeq = r.seq; unacked++;
+    if (r.op === 1) { version = r.version; expect = (r.seq + 1) & 31; }
+    else {
+      if ((expect >= 0 && r.seq !== expect) || r.lost) { gaps++; refresh(); }
+      expect = (r.seq + 1) & 31;
+      dirty = true;
+    }
+    if (unacked >= 8) ack();
+  }
+  function ack() { if (unacked) { unacked = 0; lastAck = Date.now(); send(0x73, lastSeq); } }
   function onMessage(e) {
     const d = e.data;
-    if (!d || d[0] !== 0xF0 || d[1] !== 0x7D || d[2] !== 0x4C) return;
-    const r = lfDecode(d, put);
-    if (!r) return;
-    msgs++; bytes += d.length; lastMsg = Date.now();
-    if (r.op === 1) { version = r.version; expect = (r.seq + 1) & 31; return; }
-    if (expect >= 0 && r.seq !== expect) refresh();
-    expect = (r.seq + 1) & 31;
-    dirty = true;
+    if (!d || !d.length) return;
+    if (d[0] === 0xF0) {
+      if (d[1] === 0x7D && d[2] === 0x4C) got(d);
+      return;
+    }
+    feedChannel(d);                                // channel 15: CC 102 = the length, then Poly AT pairs
   }
+  const feedChannel = lfChannel(got);
   const isOurs = p => /loop\.?y/i.test(p.name || '') || /smk/i.test(p.name || '');
   function scan() {
+    lastScan = Date.now();
     const outs = [...access.outputs.values()], sel = $('port'), keep = sel.value;
     sel.innerHTML = outs.map(o => `<option value="${o.id}">${(o.name || o.id).replace(/[<&]/g, '')}</option>`).join('') ||
       '<option value="">No MIDI outputs</option>';
     let pick = outs.find(o => o.id === keep && keep) ||
       outs.find(o => /loop\.?y/i.test(o.name || '') && /control/i.test(o.name || '')) ||
       outs.find(o => /loop\.?y/i.test(o.name || '') && !/drum/i.test(o.name || '')) ||
-      outs.find(isOurs) || null;
+      outs.find(isOurs) || outs[0] || null;     // (inside a plugin: the host's port)
     if (pick) sel.value = pick.id;
     out = pick;
     for (const i of access.inputs.values()) i.onmidimessage = onMessage;
@@ -177,24 +247,31 @@ function lfDecode(m, put) {
     const now = Date.now();
     if (!access) return;
     if (document.visibilityState === 'visible' && out && now - lastStart >= 1000) start();
+    if (out && !gotAny && now - modeSince > 3000) {   // nothing yet: try the other way
+      stop(); mode ^= 1; modeSince = now; start();
+    }
+    if (gotAny && now - lastMsg > 4000 && now - lastScan > 6000) { scan(); }   // gone quiet: look again, ask again
+    const ours = out && isOurs(out);
     if (!out) {
       const seen = [...access.inputs.values(), ...access.outputs.values()].map(p => (p.name || '').replace(/[<&]/g, ''))
         .filter((n, i, a) => n && a.indexOf(n) === i);
       status('Looking for the keyboard', 'busy');
-      hint('<p><b>No LOOP.Y port here.</b> MIDI ports this page sees: ' + (seen.length ? seen.join(', ') : 'none') + '.</p>' +
-        '<p>On iPad, open this page in the <b>MIDIWeb Browser app</b>, next to Loopy in Slide Over or Split View. ' +
-        'As a plugin inside Loopy it can\'t reach the keyboard: iOS doesn\'t pass SysEx to plugins.</p>');
+      hint('<p><b>No MIDI port here.</b> Ports this page sees: ' + (seen.length ? seen.join(', ') : 'none') + '.</p>');
     } else if (now - lastMsg > 3000) {
       status('Waiting for the screen', 'busy');
-      hint('<p><b>No screen yet.</b> The keyboard needs the <b>screen version</b> of LOOP.Y Flow, the file whose name ends in <b>-screen.fwsc</b>. It\'s an <b>alpha</b>, for testing only.</p><p>Port: ' +
-        (out.name || '').replace(/[<&]/g, '') + '. If that isn\'t LOOP.Y Control, choose it in ⚙︎.</p>');
+      hint('<p><b>No screen yet.</b> The keyboard needs the <b>screen version</b> of LOOP.Y Flow (ALPHA): in the installer, ' +
+        '<b>ALPHA · SMK-37 Elite · screen</b>.</p>' + (ours ? '' :
+        '<p><b>Inside Loopy (MIDIWeb Player):</b> its MIDI input from <b>LOOP.Y Drums</b>, channel 15, and its MIDI output to <b>LOOP.Y Drums</b>.</p>') +
+        '<p>Port: ' + (out.name || '').replace(/[<&]/g, '') + ' · ' + (mode ? 'channel 15' : 'SysEx') + '. ⚙︎ to choose another.</p>');
     } else {
       status('Live' + (version ? ' · ' + version : ''), 'ok');
       hint('');
     }
   }
+  setInterval(() => { if (unacked && Date.now() - lastAck > 25) ack(); }, 25);
   setInterval(() => {
-    $('stats').textContent = `${msgs} messages/s · ${(bytes / 1024).toFixed(1)} KB/s · ${frames} frames/s`;
+    $('stats').textContent = `${mode ? 'channel 15' : 'SysEx'} · ${msgs} messages/s · ${(bytes / 1024).toFixed(1)} KB/s · ` +
+      `${frames} frames/s · ${gaps} gaps`;
     msgs = bytes = frames = 0;
     tick();
   }, 1000);
@@ -203,11 +280,12 @@ function lfDecode(m, put) {
 
   if (!navigator.requestMIDIAccess) {
     status('No Web MIDI here', 'err');
-    hint('<p><b>This browser can\'t reach MIDI.</b></p><p>On iPad, open this page in the free <b>MIDIWeb Browser</b> app, next to Loopy Pro (Split View). On a computer, use Chrome or Edge.</p>');
+    hint('<p><b>This browser can\'t reach MIDI.</b></p><p>On iPad, open this page in the free <b>MIDIWeb Browser</b> app, next to Loopy Pro (Split View), or in its plugin, MIDIWeb Player, inside Loopy. On a computer, use Chrome or Edge.</p>');
   } else {
     status('Asking for MIDI…', 'busy');
     navigator.requestMIDIAccess({ sysex: true }).then(a => {
       access = a;
+      modeSince = Date.now();
       a.onstatechange = () => scan();
       scan();
       tick();

@@ -4,14 +4,15 @@ LOOP.Y Flow turns DnBOX 0.0.26 into a MIDI controller for Loopy Pro on the M-VAV
 
 ## The work at a glance
 
-- **18 versions in 8 days,** from 1.0 on December 12 to 1.0.17 on December 19, 2026. One of them, 1.0.14, was built and then dropped.
-- **82 files against DnBOX 0.0.26:** 34 new and 48 changed. The firmware gained 2,403 lines and lost 246. The tests gained 2,876 lines, including 20 new host tests.
+- **18 versions in 8 days,** from 1.0 on December 12 to 1.0.17 on December 19, 2026, and on December 20 a second take of the screen version, 1.0.17B. One of them, 1.0.14, was built and then dropped.
+- **85 files against DnBOX 0.0.26:** 36 new and 49 changed. The firmware gained 2,886 lines and lost 248. The tests gained 3,225 lines, including 21 new host tests.
 - **Every version is checked the same way.** It's applied to a clean copy of DnBOX 0.0.26, the locked settings and the original inputs are verified, and the firmware is compiled for the Elite and the Pro. Then the tests for the parts that changed run, and on most versions the full host suite too, about 450 tests. The suite's only failures are 4 or 5 tests that also fail on the original DnBOX, because of the test environment.
 - **Tested on the keyboard before the website.** A new version goes on the website only after it has been tested on the keyboard. The website shows the version in `web/RELEASED`.
 - **Built alongside the firmware:** the web installer, the website, and a simulator that runs the firmware's own code in the browser.
 
 | Version | In short |
 | --- | --- |
+| [1.0.17B](#1017b-in-testing) | The screen version's second take: faster, steadier, and floating inside Loopy. ALPHA, in testing |
 | [1.0.17](#1017-in-testing) | The screen version, ALPHA: the keyboard's screen live in a viewer page. In testing |
 | [1.0.16](#1016-in-testing) | Its own USB ID for the public release. In testing |
 | [1.0.15](#1015) | The keys on channel 11, and dimmer idle pads |
@@ -38,6 +39,35 @@ LOOP.Y Flow turns DnBOX 0.0.26 into a MIDI controller for Loopy Pro on the M-VAV
 - **CCs that are yours to map.** The knobs and faders send CCs that the APC40 mkII doesn't use, on channel 16. Loopy doesn't map them by itself, so nothing changes by surprise: you connect them with MIDI Learn.
 - **MIDI only.** The sound engines aren't compiled in. That frees about half of the code space, and the processor only does MIDI. The sequencers still send the same notes at the same times.
 - **Loopy keeps time.** Loopy is the clock master, and the keyboard follows it from one port.
+
+## 1.0.17B (in testing)
+
+The screen version's second take. Only the screen version changed: the MIDI-only packages stay 1.0.17, and their code is identical.
+
+**What changed**
+
+- **Faster.** The viewer confirms what it gets, so the keyboard sends as fast as the iPad takes it, and never more. 1.0.17's viewer asked for a quarter of the speed by default. The new one asks for full speed.
+- **Steadier.** The keyboard keeps sending for 10 seconds after the viewer's last word (it was 4), and a confirmation counts as a word. The viewer looks for the keyboard again by itself when the screen goes quiet, and asks for the whole screen again at most every 5 seconds.
+- **Floating inside Loopy Pro.** The viewer page also works in MIDIWeb Player, the AUv3 plugin, as a window over Loopy. iOS doesn't pass SysEx to plugins, so there the screen comes on channel 15.
+- The keyboard and the viewer show the version as 1.0.17B.
+
+**Why**
+
+- On the keyboard, 1.0.17's screen was slow and lagged behind, and every so often it stopped until everything was reset. And it worked only in the MIDIWeb Browser app, not floating in Loopy.
+
+**How it works**
+
+- **Confirmations.** The viewer confirms the newest message it got, after every 8 messages or 25 ms. The keyboard keeps at most 24 messages unconfirmed. If no confirmation comes for 300 ms, it goes on anyway, so a lost confirmation never stops the screen.
+- **Palettes.** A tile with 16 colours or fewer goes as its colours plus a few bits for each pixel, when that's shorter than RLE. Text and icons, with 2 to 4 colours, shrink the most.
+- **What changed once goes first.** Each tile has a heat that rises when it changes and cools over time. The coolest changed tile goes first, so a pad you press shows before the bars that move all the time. Every fourth pick goes in turn, so the moving tiles keep up too. Less than 640 bytes wait in line, so what goes out is always fresh.
+- **Channel 15, for the plugin.** The viewer asks with CC 103 to 106 on channel 15. The keyboard sends each message as CC 102 with its length, then its bytes two at a time as Poly Aftertouch, on channel 15 of LOOP.Y Drums. The viewer tries SysEx first, and switches to channel 15 when nothing comes.
+- **In Loopy:** MIDIWeb Player's MIDI in from LOOP.Y Drums, channel 15 only, and its MIDI out to LOOP.Y Drums. The drum app stays on its own channel, so it never hears the screen.
+
+**Checked**
+
+- The host test, rewritten for this: the viewer's decoder ends with exactly the panel's pixels, by SysEx and on channel 15; at most 24 messages wait unconfirmed; a lost confirmation stops nothing; confirmations keep the screen on, and 11 seconds without a word stop it; a tile that changed once waits at most 33 ms behind 60 that move all the time.
+- End to end on the simulator, with the firmware's own screens and the viewer page's own code, both ways: in 8 scenes the viewer showed the keyboard's screen pixel for pixel, with no gaps. The whole screen took 0.36 s by SysEx and 0.66 s on channel 15 (1.0.17: 0.5 to 1 s at the Fast speed). A knob turned while a clip played showed in 21 ms by SysEx and 68 ms on channel 15.
+- The MIDI-only code is identical to 1.0.17's, line for line. Applied cleanly to DnBOX 0.0.26 (85 files), and compiled for the Elite and the Pro, with and without the screen, with sound and reduced. 34 tests of the parts that changed passed (the Pro package tests need the JieLi tools, and were skipped here).
 
 ## 1.0.17 (in testing)
 

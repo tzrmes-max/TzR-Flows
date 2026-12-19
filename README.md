@@ -32,7 +32,9 @@ Want to see it first? The simulator runs LOOP.Y Flow's own code in your browser:
 
 ## The screen version (alpha)
 
-**ALPHA, experimental, for testing only.** `LOOP.Y-Flow-…-SMK37-Elite-screen.fwsc` is the Elite firmware plus its screen, live in a viewer page: on iPad in the free MIDIWeb Browser app next to Loopy Pro, or in Chrome or Edge on a computer. MIDI always goes first, and nothing is sent while no viewer is open. If anything goes wrong, install the STABLE version, `…-midi-only.fwsc`, again.
+**ALPHA, experimental, for testing only.** `LOOP.Y-Flow-…-SMK37-Elite-screen.fwsc` is the Elite firmware plus its screen, live in a viewer page: on iPad in the free MIDIWeb Browser app next to Loopy Pro, or floating inside Loopy in its plugin, MIDIWeb Player; or in Chrome or Edge on a computer. MIDI always goes first, and nothing is sent while no viewer is open. If anything goes wrong, install the STABLE version, `…-midi-only.fwsc`, again.
+
+To float it inside Loopy Pro: load **MIDIWeb Player**, set its MIDI in to **LOOP.Y Drums, channel 15 only** and its MIDI out to **LOOP.Y Drums**, and open the viewer page in it. Keep your drum app on its own channel, not all channels. iOS doesn't pass SysEx to plugins, so there the screen comes on channel 15.
 
 ## Set up Loopy Pro
 
