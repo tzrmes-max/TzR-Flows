@@ -5,3 +5,4 @@ __pycache__/
 releases/openbeta/*.lock
 releases/openbeta/*.json.tmp
 out/
+tools/simulator/build/

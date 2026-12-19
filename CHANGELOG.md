@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.16
+
+- The keyboard's own USB ID, 0x1209/0x3737, for the public release. 1.0.4 to 1.0.15 used 0x0003, a test ID for private use. An iPad shows the keyboard as a new device once: set up Loopy Pro again.
+
 ## 1.0.15
 
 - CLIP KEYS CH starts at 11 in a new or reset project. On channel 2, the low keys reached Loopy as the APC40's track 2 buttons. A saved project keeps its own channel.

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOOP.Y Flow</title>
+<meta name="description" content="LOOP.Y Flow: custom firmware that turns the M-VAVE SMK-37 into a controller for Loopy Pro. Install it from the browser, or try it in the simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0b10;--card:#15151d;--line:#272734;--ink:#f2f2f6;--dim:#a6a6b8;--or:#ff6a3d;--mg:#ff3cc8;--cy:#3cc8ff;--ok:#3dd68c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(900px 520px at 0% -8%,#ff3cc824,transparent 62%),radial-gradient(800px 480px at 100% 4%,#3cc8ff1c,transparent 60%),var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:var(--cy)}button,select{font:inherit}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px}
+.grad{background:linear-gradient(90deg,var(--or),var(--mg) 52%,var(--cy));-webkit-background-clip:text;background-clip:text;color:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+nav{display:flex;align-items:center;gap:18px;padding:16px 0;flex-wrap:wrap}
+nav b{font-weight:800;font-size:18px;margin-inline-end:auto}
+nav a{color:var(--dim);text-decoration:none;font-size:15px}nav a:hover{color:var(--ink)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:28px 0 8px;text-align:center;justify-items:center}
+.hero svg{width:min(42vw,170px);height:auto}
+.hero svg circle{fill:none;stroke-width:5;stroke-dasharray:140;stroke-dashoffset:140;animation:draw .6s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.hero h1{font-size:clamp(40px,9vw,58px);line-height:1.05;margin:6px 0 0;font-weight:800;letter-spacing:-.01em}
+.hero p{margin:0;color:var(--dim);max-width:34em}
+.tag{display:inline-block;margin-top:10px;padding:4px 12px;border:1px solid var(--line);border-radius:99px;font-size:14px;color:var(--ink)}
+.tag i{font-style:normal;color:var(--ok)}
+.cta{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:#20202b;color:var(--ink);font-weight:600;text-decoration:none;cursor:pointer;font-size:16px}
+.btn.main{border:0;background:linear-gradient(90deg,var(--or),var(--mg));color:#fff}
+.btn:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+</style>
+<div class="wrap">
+  <nav><b class="grad">LOOP.Y Flow</b><a href="install/">Install</a><a href="#try">Try it</a><a href="#loopy">Loopy setup</a><a href="https://github.com/tzrmes-max/TzR-Flows">GitHub</a></nav>
+  <header class="hero">
+    <svg viewBox="0 0 120 120" aria-hidden="true" id="flower"></svg>
+    <h1 class="grad">LOOP.Y Flow</h1>
+    <p>Custom firmware for the M-VAVE SMK-37 Elite and Pro, built around Loopy Pro. Install it from your browser over USB, in a few minutes.</p>
+    <span class="tag">Latest: 1.0.15 · <i>free</i></span>
+    <div class="cta"><a class="btn main" href="install/">Install LOOP.Y Flow</a><a class="btn" href="#try">Try it in your browser</a></div>
+  </header>
+</div>
+
+<style>
+#install{padding:34px 0 10px}
+h2{font-size:clamp(26px,5vw,34px);line-height:1.1;margin:0 0 6px}
+.lead{color:var(--dim);margin:0 0 20px}
+ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 14px;transition:border-color .3s}
+.step.on{border-color:#ff6a3d88}.step.done{border-color:#3dd68c66}
+.num{grid-row:span 3;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;background:#23232f;color:var(--dim)}
+.step.on .num{background:var(--or);color:#120a06}.step.done .num{background:var(--ok);color:#06140c}
+.step h3{margin:4px 0 0;font-size:18px}
+.step p{margin:0;color:var(--dim);font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.btn{min-height:44px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:#20202b;color:var(--ink);cursor:pointer;font-weight:600}
+.btn.main{border:0;background:linear-gradient(90deg,var(--or),var(--mg));color:#fff}
+.btn:disabled{opacity:.35;cursor:default}
+.btn:focus-visible,select:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.led{width:12px;height:12px;border-radius:50%;background:#55556a;flex:none}.led.ok{background:var(--ok);box-shadow:0 0 0 4px #3dd68c33}
+select{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:#20202b;color:var(--ink);font-size:16px;max-width:100%}
+.bar{height:8px;border-radius:8px;background:#23232f;overflow:hidden;margin-top:12px}
+.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--or),var(--mg),var(--cy));transition:width .25s}
+.status{font-size:14px;margin-top:8px;color:var(--ink)}
+.small{font-size:13px;color:var(--dim)}
+</style>
+<section id="install">
+  <div class="wrap">
+    <h2>Install in six steps</h2>
+    <p class="lead">Use a computer, or an Android phone, with a USB cable to the keyboard.</p>
+    <ol class="steps" id="steps"></ol>
+    <div class="row"><a class="btn main" href="install/">Open the installer</a></div>
+  </div>
+</section>
+
+<style>
+#try{padding:44px 0 10px}
+.sim{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.sim iframe{display:block;width:100%;height:min(1100px,150vw);border:0;background:#000}
+.sim .start{display:grid;place-items:center;gap:12px;padding:44px 18px;text-align:center}
+.sim .start p{margin:0;color:var(--dim);max-width:30em}
+</style>
+<section id="try">
+  <div class="wrap">
+    <h2>Try it in your browser</h2>
+    <p class="lead">The simulator runs LOOP.Y Flow's own code, with a stand-in for Loopy Pro. Tap the pads, play the keys and turn the knobs: the keyboard's screen and the clips stay in sync.</p>
+    <div class="sim" id="sim"><div class="start"><button class="btn main" id="simgo" type="button">Start the simulator</button>
+      <p>About 1 MB. <a href="try/">Open it full screen</a></p></div></div>
+  </div>
+</section>
+
+<style>
+#loopy{padding:44px 0 10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.card b{display:block;font-size:13px;color:var(--or);font-weight:600;margin-bottom:4px}
+.card p{margin:0;font-size:15px}
+.ports{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.port{padding:6px 12px;border-radius:99px;font-size:14px;border:1px solid var(--line);background:#1b1b25}
+.port i{font-style:normal;color:var(--dim)}
+</style>
+<section id="loopy">
+  <div class="wrap">
+    <h2>Set up Loopy Pro once</h2>
+    <p class="lead">The keyboard shows up as LOOP.Y Flow SMK37 ELITE, with two USB MIDI ports.</p>
+    <div class="ports"><span class="port">LOOP.Y Control <i>· clips, knobs, faders, keys</i></span><span class="port">LOOP.Y Drums <i>· drum sequencer, drum pads</i></span></div>
+    <div class="cards" id="setup"></div>
+  </div>
+</section>
+
+<style>
+#restore{padding:44px 0 10px}
+footer{margin-top:54px;border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color:var(--dim)}
+footer p{margin:0 0 8px;max-width:62em}
+</style>
+<section id="restore">
+  <div class="wrap">
+    <h2>Back to the original firmware</h2>
+    <p class="lead">Download the M-VAVE firmware from <a href="https://www.m-vave.com/download">m-vave.com/download</a>, then choose that file in step 4. If the keyboard doesn't start, hold OCT− and OCT+ together for five seconds to reach update mode, and install again.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>LOOP.Y Flow by TzR Flows. A modified version of DnBOX: free software under the GNU General Public License v3, with no warranty. Source code and license: <a href="https://github.com/tzrmes-max/TzR-Flows">github.com/tzrmes-max/TzR-Flows</a>.</p>
+    <p>M-VAVE, SMK-37, Loopy Pro and APC40 are trademarks of their owners. LOOP.Y Flow isn't affiliated with them. You install it at your own risk.</p>
+  </div>
+</footer>
+
+<script>
+{
+  const C = ["#ff6a3d", "#ffd23c", "#7cf04a", "#3cf0c8", "#3cc8ff", "#7a5cff", "#ff3cc8", "#ff4f6d"];
+  document.getElementById("flower").innerHTML = C.map((c, i) => {
+    const a = i * Math.PI / 4 - Math.PI / 2, x = 60 + 21 * Math.cos(a), y = 60 + 21 * Math.sin(a);
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="22" stroke="${c}" style="animation-delay:${(i * 0.13).toFixed(2)}s"/>`;
+  }).join("") + `<circle cx="60" cy="60" r="6" stroke="#fff" style="fill:#fff;stroke-width:0"/>`;
+
+  const SETUP = [
+    ["Clips", "Add an APC40 mkII controller on LOOP.Y Control. The pads launch and record clips, in Loopy's colours."],
+    ["Clock", "Synchronization › MIDI Clock Destinations: LOOP.Y Drums. The drum sequencer follows Loopy's tempo."],
+    ["Drums", "Your drum app's MIDI source: LOOP.Y Drums, channel 10."],
+    ["Keys", "Your instrument's MIDI source: LOOP.Y Control, Channel Filter 11. The keys and wheels play it, the clip pads don't."]
+  ];
+  document.getElementById("setup").innerHTML = SETUP.map(([t, d]) => `<div class="card"><b>${t}</b><p>${d}</p></div>`).join("");
+
+  const STEPS = [
+    ["Your browser", "Chrome or Edge on Windows, Mac, Linux or ChromeOS, or Chrome on Android. Safari on iPad and iPhone can't reach USB MIDI."],
+    ["Get ready", "Plug the SMK-37 straight into the computer, without a hub. Quit Loopy Pro and any other app that uses MIDI."],
+    ["Connect", "Press Connect, and allow the browser to use MIDI devices."],
+    ["Choose firmware", "Drop the LOOP.Y Flow .fwsc file into the installer, or pick a published version."],
+    ["Back up and install", "The installer keeps what it can't carry over, then writes LOOP.Y Flow. Keep the cable in until it says Done."],
+    ["Done", "The keyboard restarts straight into Loopy mode. Then set up Loopy Pro once."]
+  ];
+  document.getElementById("steps").innerHTML = STEPS.map(([t, d], i) =>
+    `<li class="step"><span class="num">${i + 1}</span><h3>${t}</h3><p>${d}</p></li>`).join("");
+  document.getElementById("simgo").addEventListener("click", () => {
+    document.getElementById("sim").innerHTML = '<iframe src="try/" title="LOOP.Y Flow simulator" allow="autoplay"></iframe>';
+  });
+}
+</script>
+</body>
+</html>

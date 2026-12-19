@@ -21,6 +21,8 @@ Custom firmware that turns the M-VAVE SMK-37 into a controller for Loopy Pro. By
 
 The SMK-37 Elite is supported. The package for the SMK-37 Pro is included, but it hasn't been tried on a Pro yet.
 
+Want to see it first? The simulator runs LOOP.Y Flow's own code in your browser: **https://tzrmes-max.github.io/TzR-Flows/#try**
+
 ## Set up Loopy Pro
 
 The keyboard shows up as **LOOP.Y Flow SMK37 ELITE**, with two USB MIDI ports: **LOOP.Y Control** and **LOOP.Y Drums**.
@@ -49,6 +51,8 @@ Download the M-VAVE firmware from [m-vave.com/download](https://www.m-vave.com/d
 ## Build it yourself
 
 The firmware builds on Ubuntu, or in WSL on Windows, with the JieLi toolchain. `bash tools/loopy-flow-build.sh` makes the packages for the Elite and the Pro (`.fwsc`).
+
+The website, with the installer and the simulator: `sh tools/simulator/build.sh /tmp/sim.html`, then `python3 tools/make_loopy_site.py site --sim /tmp/sim.html`.
 
 ## License
 
