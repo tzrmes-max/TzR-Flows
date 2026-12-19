@@ -37,11 +37,14 @@ for f in $D/sim_wasm.c $ORIGINAL_SOURCES; do
 done
 clang --target=wasm32-unknown-unknown -O2 -nostdinc -isystem $RES -isystem $D/libc/include -c $D/libc/libc.c -o $OUT/libc.o
 wasm-ld --no-entry --strip-all --initial-memory=67108864 --stack-first -z stack-size=1048576 -o $OUT/x0x.wasm $OUT/*.o
-python3 - "$D/page_template.html" "$OUT/x0x.wasm" "$PAGE" firmware/src/app/tzr_brand.h <<'PY'
+# the version, as this build's firmware has it (1.0.17B: the screen version has its own, app/tzr_brand.h)
+printf '#include "app/tzr_brand.h"\nTZR_VERSION\n' > $OUT/version.c
+eval clang $CF -E -P $OUT/version.c | tail -1 > $OUT/version.txt
+python3 - "$D/page_template.html" "$OUT/x0x.wasm" "$PAGE" $OUT/version.txt <<'PY'
 import base64, re, sys, pathlib
 t = pathlib.Path(sys.argv[1]).read_text()
 w = base64.b64encode(pathlib.Path(sys.argv[2]).read_bytes()).decode()
-v = re.search(r'#define TZR_VERSION "([^"]+)"', pathlib.Path(sys.argv[4]).read_text()).group(1)
+v = re.fullmatch(r'\s*"([^"]+)"\s*', pathlib.Path(sys.argv[4]).read_text()).group(1)
 assert t.count('"__WASM__"') == 1 and t.count("__LF_VERSION__") >= 1
 t = t.replace("__LF_VERSION__", v)                   # the version shown on the page: the firmware's own
 pathlib.Path(sys.argv[3]).write_text(t.replace('"__WASM__"', '"' + w + '"'))

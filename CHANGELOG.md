@@ -13,8 +13,8 @@ LOOP.Y Flow turns DnBOX 0.0.26 into a MIDI controller for Loopy Pro on the M-VAV
 | Version | In short |
 | --- | --- |
 | [1.0.17B](#1017b-in-testing) | The screen version's second take: faster, steadier, and floating inside Loopy. ALPHA, in testing |
-| [1.0.17](#1017-in-testing) | The screen version, ALPHA: the keyboard's screen live in a viewer page. In testing |
-| [1.0.16](#1016-in-testing) | Its own USB ID for the public release. In testing |
+| [1.0.17](#1017) | The screen version, ALPHA: the keyboard's screen live in a viewer page |
+| [1.0.16](#1016) | Its own USB ID for the public release |
 | [1.0.15](#1015) | The keys on channel 11, and dimmer idle pads |
 | [1.0.14](#1014-dropped) | Dropped: a third USB port for the keys |
 | [1.0.13](#1013) | The wheels in Loopy mode |
@@ -69,7 +69,7 @@ The screen version's second take. Only the screen version changed: the MIDI-only
 - End to end on the simulator, with the firmware's own screens and the viewer page's own code, both ways: in 8 scenes the viewer showed the keyboard's screen pixel for pixel, with no gaps. The whole screen took 0.36 s by SysEx and 0.66 s on channel 15 (1.0.17: 0.5 to 1 s at the Fast speed). A knob turned while a clip played showed in 21 ms by SysEx and 68 ms on channel 15.
 - The MIDI-only code is identical to 1.0.17's, line for line. Applied cleanly to DnBOX 0.0.26 (85 files), and compiled for the Elite and the Pro, with and without the screen, with sound and reduced. 34 tests of the parts that changed passed (the Pro package tests need the JieLi tools, and were skipped here).
 
-## 1.0.17 (in testing)
+## 1.0.17
 
 **What changed**
 
@@ -92,7 +92,7 @@ The screen version's second take. Only the screen version changed: the MIDI-only
 - End to end on the simulator, with the firmware's own screens: in 8 scenes (the boot flower, Loopy mode waiting and with 40 clips, a clip playing, the drum machine, a menu, a refresh at the lightest speed) the viewer showed the keyboard's screen pixel for pixel. A whole-screen change took 0.5 to 1 second at the Fast speed.
 - The regular package's code is identical to 1.0.16's apart from the version number. Applied cleanly to DnBOX 0.0.26 (85 files), and compiled for the Elite and the Pro, with and without the screen, with sound and reduced. 29 tests of the parts that changed passed (the Pro package tests need the JieLi tools, and were skipped here).
 
-## 1.0.16 (in testing)
+## 1.0.16
 
 **What changed**
 
