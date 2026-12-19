@@ -16,6 +16,8 @@ Custom firmware that turns the M-VAVE SMK-37 into a controller for Loopy Pro. By
 - **Knobs and faders.** Eight knobs and four faders, each in two banks, send CCs for MIDI Learn. KNOB SENS sets how fast the knobs move.
 - **MIDI only, for now.** There's no sound engine yet. The keyboard sends MIDI over USB, Bluetooth and the TRS jack, and a MIDI monitor shows what goes out.
 
+Every version, what changed in it and why: [CHANGELOG](CHANGELOG.md).
+
 ## Install
 
 1. Open the installer in Chrome or Edge on a computer, or in Chrome on Android: **https://tzrmes-max.github.io/TzR-Flows/install/**
