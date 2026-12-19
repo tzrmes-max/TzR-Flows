@@ -17,6 +17,15 @@
 #define TZR_VERSION "1.0.17"
 #endif
 #endif
+/* The version as the keyboard shows it (the boot screen, ABOUT). SCRNCAST, the screen version, adds SC (screen cast)
+ * next to it; the viewer's HELLO carries TZR_VERSION alone. */
+#ifndef TZR_VERSION_SHOWN
+#if X0X_TZR_SCREEN
+#define TZR_VERSION_SHOWN TZR_VERSION " SC"
+#else
+#define TZR_VERSION_SHOWN TZR_VERSION
+#endif
+#endif
 #ifndef TZR_MODEL
 #if defined(X0X_USB_37PRO)
 #define TZR_MODEL "SMK37 PRO"

@@ -49,7 +49,7 @@ The screen version's second take. Only the screen version changed: the MIDI-only
 - **Faster.** The viewer confirms what it gets, so the keyboard sends as fast as the iPad takes it, and never more. 1.0.17's viewer asked for a quarter of the speed by default. The new one asks for full speed.
 - **Steadier.** The keyboard keeps sending for 10 seconds after the viewer's last word (it was 4), and a confirmation counts as a word. The viewer looks for the keyboard again by itself when the screen goes quiet, and asks for the whole screen again at most every 5 seconds.
 - **Floating inside Loopy Pro.** The viewer page also works in MIDIWeb Player, the AUv3 plugin, as a window over Loopy. iOS doesn't pass SysEx to plugins, so there the screen comes on channel 15.
-- The keyboard and the viewer show the version as 1.0.17B.
+- The screen version is now called SCRNCAST: its file is `LOOP.Y-Flow-1.0.17B-SMK37-Elite-SCRNCAST.fwsc`. The keyboard shows its version as 1.0.17B SC (SC: screen cast), on the boot screen and in ABOUT, and the viewer as 1.0.17B.
 
 **Why**
 

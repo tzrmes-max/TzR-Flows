@@ -2815,7 +2815,7 @@ X0X_COLD static void run_action(int act, int arg)
         char full[64], *e;
         /* The long line alone carries the diagnostic SHA. The header uses a smaller
          * face when necessary. The settings-row label and compact form omit it. */
-        e = put_s(full, TZR_NAME " " TZR_VERSION "  MEM ");   /* LOOP.Y Flow */
+        e = put_s(full, TZR_NAME " " TZR_VERSION_SHOWN "  MEM ");   /* LOOP.Y Flow (SCRNCAST: "1.0.17B SC") */
         e = put_s(put_i(e, project_mem_pct()), "%  CPU ");
         e = put_s(put_i(e, (int)plat_cpu_pct()), "%");
         if (X0X_GIT_SHA[0])

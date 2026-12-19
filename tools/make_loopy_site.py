@@ -8,11 +8,13 @@
                       the progress panel (PROGRESS_JS) what happens, with events
   try/index.html      the simulator: the firmware's own code compiled to WebAssembly (copied from --sim)
   tzr/index.html      TzR Flows: its logo, YouTube and Facebook (web/tzr_flows.html)
-  firmware/           the published packages (--firmware DIR: the .fwsc files the owner built; the gh-pages branch's
+  firmware/           the published packages (--firmware DIR: the .fwsc files the owner built, -midi-only, -screen or
+                      -SCRNCAST, the screen version's name from 1.0.17B; the gh-pages branch's
                       firmware/ folder keeps them). The installer lists each one, ready to install: a version newer
                       than web/RELEASED says it is a test version, and the screen version always says ALPHA
   screen/index.html   the screen version's viewer (web/loopy_screen.html), ALPHA, not linked from the pages yet
   flasher/index.html  installing with M-Flasher, the desktop app (web/flasher.html)
+  mirror/index.html   Screen Mirror, the screen version's side project: what it is and how to use it (web/mirror.html)
 
   The site shows the version in web/RELEASED, the last one the owner has tested on his keyboard. Build the
   simulator (--sim) from that version's firmware: a newer version goes on the site only after his OK.
@@ -277,7 +279,7 @@ def rep(page, old, new, count=1):
     return page.replace(old, new)
 
 
-PKG = re.compile(r"LOOP\.Y-Flow-(\d+\.\d+\.\d+[A-Z]?)-SMK37-(Elite|Pro)-(midi-only|screen)\.fwsc")
+PKG = re.compile(r"LOOP\.Y-Flow-(\d+\.\d+\.\d+[A-Z]?)-SMK37-(Elite|Pro)-(midi-only|screen|SCRNCAST)\.fwsc")
 # 1.0.17B: a second take of one package (the screen version), after 1.0.17
 def vkey(v):
     m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)([A-Z]?)", v)
@@ -286,7 +288,9 @@ def vkey(v):
 # One entry for each package, named for its keyboard: the MIDI-only package is the official version (STABLE), the
 # screen version is experimental (ALPHA)
 NAMES = {"midi-only": ("{v} STABLE · SMK-37 {m}", "the official version, MIDI only"),
-         "screen": ("{v} ALPHA · SMK-37 {m} · screen", "experimental: the screen version, for testing only")}
+         "screen": ("{v} ALPHA · SMK-37 {m} · screen", "experimental: the screen version, for testing only"),
+         # 1.0.17B: the screen version is called SCRNCAST
+         "SCRNCAST": ("{v} ALPHA · SMK-37 {m} · SCRNCAST", "experimental: SCRNCAST, the screen version, for testing only")}
 
 
 def package_info(path):
@@ -303,18 +307,21 @@ def package_info(path):
 
 
 def published(fw_dir, out, info=package_info, source="HEAD"):
+    """source: the commit the packages were built from, or a dict of version -> commit ("*": the others)"""
     """The catalog's versions and the installer's approval records for the packages in fw_dir, copied to firmware/"""
     rev = lambda spec: subprocess.run(["git", "-C", str(SRC), "rev-parse", spec], capture_output=True, text=True,
                                       check=True).stdout.strip()
-    commit, tree = rev(source), rev(f"{source}:firmware")      # the source the packages were built from
+    sources = source if isinstance(source, dict) else {"*": source}
+    built = lambda ver: (lambda s: (rev(s), rev(f"{s}:firmware")))(sources.get(ver, sources.get("*", "HEAD")))
     versions, approvals = {}, {}
-    order = lambda f: (lambda m: (tuple(-x for x in vkey(m.group(1))), m.group(3) == "screen",
+    order = lambda f: (lambda m: (tuple(-x for x in vkey(m.group(1))), m.group(3) != "midi-only",
                                   m.group(2) == "Pro"))(PKG.fullmatch(f.name) or PKG.fullmatch("LOOP.Y-Flow-0.0.0-SMK37-Pro-screen.fwsc"))
     for f in sorted(fw_dir.glob("*.fwsc"), key=order):    # newest first; Elite, then Pro; STABLE, then ALPHA
         m = PKG.fullmatch(f.name)
         if not m:
             raise SystemExit(f"{f.name}: not a LOOP.Y Flow package name")
         ver, model, variant = m.group(1), m.group(2).lower(), m.group(3)
+        commit, tree = built(ver)                           # the source this package was built from
         name, label = NAMES[variant]
         key = name.format(v=ver, m=m.group(2))
         if model == "pro" and variant == "midi-only":
@@ -402,7 +409,7 @@ def installer(catalog, approvals=None):
     page = rep(page, "    .sort((a, b) => String(b.version).localeCompare(String(a.version), undefined, { numeric: true }));",
                "    ;")
     page = rep(page, "      ? catalogLive.latest : list[0].version);",
-               "      ? catalogLive.latest : (list.find((v) => !/screen/.test(v.version)) || list[0]).version);")
+               "      ? catalogLive.latest : (list.find((v) => !/ ALPHA /.test(v.version)) || list[0]).version);")
     # the keyboard that answers Connect picks the same kind of entry (STABLE or ALPHA) for its own model
     page = rep(page, "  if (!avail.includes(want)) want = avail[0];\n  if (want) {",
                "  if (!avail.includes(want)) {\n"
@@ -422,8 +429,9 @@ def main():
     ap.add_argument("--sim", type=Path, help="the simulator page (one HTML file with its WebAssembly inside)")
     ap.add_argument("--firmware", type=Path,
                     help="the published packages: LOOP.Y-Flow-X.Y.Z-SMK37-<Elite|Pro>-<midi-only|screen>.fwsc")
-    ap.add_argument("--source-commit", default="HEAD",
-                    help="the commit the published packages were built from (default HEAD), for their catalog entries")
+    ap.add_argument("--source-commit", action="append", default=[], metavar="[VERSION=]REV",
+                    help="the commit the published packages were built from, for their catalog entries (default HEAD); "
+                         "VERSION=REV for one version's packages, e.g. 1.0.17=8d5c24e")
     a = ap.parse_args()
     out = a.out
     if out.resolve() == SRC.resolve() or out.resolve() in SRC.resolve().parents:
@@ -435,7 +443,11 @@ def main():
         (out / d).mkdir(parents=True)
     approvals = None
     if a.firmware:
-        catalog["versions"], approvals = published(a.firmware, out, source=a.source_commit)
+        src = {"*": "HEAD"}
+        for s in a.source_commit:
+            k, _, v = s.rpartition("=")
+            src[k or "*"] = v
+        catalog["versions"], approvals = published(a.firmware, out, source=src)
     (out / "install" / "index.html").write_text(installer(catalog, approvals), encoding="utf-8")
     (out / "versions.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
     shutil.copy(SRC / "web" / "site.css", out / "site.css")
@@ -447,11 +459,13 @@ def main():
     (out / "tzr").mkdir()
     shutil.copy(SRC / "web" / "tzr_flows.html", out / "tzr" / "index.html")      # TzR Flows: YouTube and Facebook
     shutil.copy(SRC / "web" / "loopy_screen.html", out / "screen" / "index.html")  # the screen viewer (ALPHA)
-    guide = (SRC / "web" / "flasher.html").read_text(encoding="utf-8")       # installing with M-Flasher
-    if guide.count("<!--FLOWER-->") != 1:
-        raise SystemExit("flasher.html: expected 1 <!--FLOWER-->")
-    (out / "flasher").mkdir()
-    (out / "flasher" / "index.html").write_text(guide.replace("<!--FLOWER-->", FLOWER), encoding="utf-8")
+    # the guides: installing with M-Flasher, and the Screen Mirror (the screen version, a side project)
+    for name, src in (("flasher", "flasher.html"), ("mirror", "mirror.html")):
+        guide = (SRC / "web" / src).read_text(encoding="utf-8")
+        if guide.count("<!--FLOWER-->") != 1:
+            raise SystemExit(f"{src}: expected 1 <!--FLOWER-->")
+        (out / name).mkdir()
+        (out / name / "index.html").write_text(guide.replace("<!--FLOWER-->", FLOWER), encoding="utf-8")
     if a.sim:
         if f"LOOP.Y Flow</span> {released()} · simulator" not in a.sim.read_text(encoding="utf-8"):
             raise SystemExit(f"the simulator isn't {released()} (web/RELEASED): build it from that version's firmware")

@@ -372,7 +372,7 @@ static void draw_boot_screen(const uint8_t *pay)
     if (!custom) {                                  /* LOOP.Y Flow: the name, by, the model and version */
         draw_text_box(0,138,240,&FONT_M,TZR_NAME,RGB(244,241,234),1);   /* (M has capitals: LOOP.Y FLOW) */
         draw_text_box(0,172,240,&FONT_S,TZR_BY,RGB(154,156,168),1);
-        draw_text_box(0,198,240,&FONT_S,TZR_MODEL "  " TZR_VERSION,RGB(107,110,122),1);
+        draw_text_box(0,198,240,&FONT_S,TZR_MODEL "  " TZR_VERSION_SHOWN,RGB(107,110,122),1);
         return;
     }
     /* B supports lowercase; M deliberately contains capitals/numbers only. */
