@@ -178,8 +178,12 @@ function lfDecode(m, put) {
     if (!access) return;
     if (document.visibilityState === 'visible' && out && now - lastStart >= 1000) start();
     if (!out) {
+      const seen = [...access.inputs.values(), ...access.outputs.values()].map(p => (p.name || '').replace(/[<&]/g, ''))
+        .filter((n, i, a) => n && a.indexOf(n) === i);
       status('Looking for the keyboard', 'busy');
-      hint('<p><b>Connect the SMK-37 with LOOP.Y Flow\'s screen version.</b></p><p>On iPad: plug the keyboard in, then come back to this page. Loopy Pro can stay open.</p>');
+      hint('<p><b>No LOOP.Y port here.</b> MIDI ports this page sees: ' + (seen.length ? seen.join(', ') : 'none') + '.</p>' +
+        '<p>On iPad, open this page in the <b>MIDIWeb Browser app</b>, next to Loopy in Slide Over or Split View. ' +
+        'As a plugin inside Loopy it can\'t reach the keyboard: iOS doesn\'t pass SysEx to plugins.</p>');
     } else if (now - lastMsg > 3000) {
       status('Waiting for the screen', 'busy');
       hint('<p><b>No screen yet.</b> The keyboard needs the <b>screen version</b> of LOOP.Y Flow, the file whose name ends in <b>-screen.fwsc</b>. It\'s an <b>alpha</b>, for testing only.</p><p>Port: ' +
