@@ -4,14 +4,15 @@ LOOP.Y Flow turns DnBOX 0.0.26 into a MIDI controller for Loopy Pro on the M-VAV
 
 ## The work at a glance
 
-- **18 versions in 8 days,** from 1.0 on December 12 to 1.0.17 on December 19, 2026, and on December 20 a second take of the screen version, 1.0.17B. One of them, 1.0.14, was built and then dropped.
-- **85 files against DnBOX 0.0.26:** 36 new and 49 changed. The firmware gained 2,886 lines and lost 248. The tests gained 3,225 lines, including 21 new host tests.
+- **19 versions in 9 days,** from 1.0 on December 12 to 1.0.18 on December 20, 2026, with a second take of the screen version, 1.0.17B, between them. One of them, 1.0.14, was built and then dropped.
+- **92 files against DnBOX 0.0.26:** 36 new and 56 changed. The firmware gained 2,939 lines and lost 249. The tests gained 3,299 lines, including 21 new host tests.
 - **Every version is checked the same way.** It's applied to a clean copy of DnBOX 0.0.26, the locked settings and the original inputs are verified, and the firmware is compiled for the Elite and the Pro. Then the tests for the parts that changed run, and on most versions the full host suite too, about 450 tests. The suite's only failures are 4 or 5 tests that also fail on the original DnBOX, because of the test environment.
 - **Tested on the keyboard before the website.** A new version goes on the website only after it has been tested on the keyboard. The website shows the version in `web/RELEASED`.
 - **Built alongside the firmware:** the web installer, the website, and a simulator that runs the firmware's own code in the browser.
 
 | Version | In short |
 | --- | --- |
+| [1.0.18](#1018-in-testing) | The bars stop with Loopy, and SCRNCAST sends far less. In testing |
 | [1.0.17B](#1017b-in-testing) | The screen version's second take: faster, steadier, and floating inside Loopy. ALPHA, in testing |
 | [1.0.17](#1017) | The screen version, ALPHA: the keyboard's screen live in a viewer page |
 | [1.0.16](#1016) | Its own USB ID for the public release |
@@ -39,6 +40,33 @@ LOOP.Y Flow turns DnBOX 0.0.26 into a MIDI controller for Loopy Pro on the M-VAV
 - **CCs that are yours to map.** The knobs and faders send CCs that the APC40 mkII doesn't use, on channel 16. Loopy doesn't map them by itself, so nothing changes by surprise: you connect them with MIDI Learn.
 - **MIDI only.** The sound engines aren't compiled in. That frees about half of the code space, and the processor only does MIDI. The sequencers still send the same notes at the same times.
 - **Loopy keeps time.** Loopy is the clock master, and the keyboard follows it from one port.
+
+## 1.0.18 (in testing)
+
+**What changed**
+
+- **The bars stop with Loopy.** On the Loopy screen, the bar strip stands still while Loopy is stopped, even when Loopy goes on sending its clock. Start begins it again from the downbeat, and Continue goes on from where it stopped.
+- **SCRNCAST sends far less.** Inside Loopy the screen now takes about 1,400 MIDI messages a second at most, where 1.0.17B could send 20,000. The viewer page asks for a speed: at Normal, about 60 screen messages a second inside Loopy and 250 in the MIDIWeb Browser app. Fast and Light are under ⚙︎.
+- SCRNCAST shows its version as 1.0.18 SC.
+
+**Why**
+
+- The bars kept running after Stop in Loopy, which was confusing.
+- Inside Loopy the mirror froze after 3 to 4 minutes, and only switching the keyboard off and on brought it back. With many clips playing, the screen changes about 1,000 messages' worth a second, and on channel 15 each message is some 20 MIDI messages, all of them through Loopy and the plugin.
+
+**How it works**
+
+- The keyboard follows MIDI Stop and Continue from the input that holds the clock. Stopped, the strip shows the position where it stopped; Song Position moves it too.
+- Only the tiles whose pixels really changed go out. The screens draw whole bands again, the Loopy screen all of it at least once a second.
+- The viewer's START asks for one message every N USB batches, of 2,000 a second: 32 inside Loopy and 8 in the app, at Normal. What changed once still goes first, so a knob turn shows within about a tenth of a second, and the animations catch up when they can.
+- A viewer that stops acknowledging gets one message every 300 ms, not a whole window, so a slow viewer never falls behind.
+
+**Checked**
+
+- In the simulator: the bars move with Start and the clock, stand still after Stop while the clock goes on, and go on with Continue.
+- A new ten-minute host test with a slow viewer inside Loopy (40 messages a second, one ACK in ten lost): never more than 24 messages waiting, and something reached the viewer at least every 2 seconds.
+- End to end on the simulator, both ways: every scene pixel for pixel, with no gaps. At Normal, a knob turned while a clip played showed within 64 ms in the app and 99 ms inside Loopy. A whole new screen takes about 3 seconds in the app, and 12 inside Loopy.
+- Applied cleanly to DnBOX 0.0.26 (92 files), and compiled for the Elite and the Pro, with and without the screen, with sound and reduced. 41 tests of the parts that changed passed (the Pro package tests need the JieLi tools, and were skipped here).
 
 ## 1.0.17B (in testing)
 

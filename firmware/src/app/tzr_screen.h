@@ -16,10 +16,10 @@
  *   CC 102 = the message's length, then Poly Aftertouch pairs of its bytes; notes on other channels may come
  *   between. Nothing goes to Bluetooth or the TRS jack, and nothing at all while no viewer asks.
  * - The viewer, on LOOP.Y Control or LOOP.Y Drums: SysEx F0 7D 4C op [arg [flags]] F7, or channel 15's CC 103 to
- *   106 (= op 70 to 73), its value the arg. 70 START (again at least every 10 s, or ACKs; arg: one message every arg batches
- *   of ep1_tx, 2,000 a second; flags bit 0: it acknowledges), 71 STOP, 72 REFRESH (all of it again), 73 ACK (arg:
+ *   106 (= op 70 to 73), its value the arg. 70 START (again at least every 10 s, or ACKs; arg 1 to 127: one message every arg
+ *   batches of ep1_tx, 2,000 a second; flags bit 0: it acknowledges), 71 STOP, 72 REFRESH (all of it again), 73 ACK (arg:
  *   the seq of its newest message). START by SysEx: the screen goes as SysEx; by CC: on channel 15. With ACKs the
- *   keyboard keeps at most 24 messages unacknowledged (300 ms without an ACK: it goes on).
+ *   keyboard keeps at most 24 messages unacknowledged (300 ms without an ACK: one more, to ask).
  *
  * Messages to the viewer: F0 7D 4C <op << 5 | seq> ... F7, seq counting 0 to 31, one more for each message.
  *   op 0, TILE: three bytes, tile << 8 | first pixel, 7 bits each, high first. Then the pixels from there, as RLE
@@ -62,59 +62,76 @@ static volatile uint8_t tzr_scr_on, tzr_scr_div = 4u, tzr_scr_mode, tzr_scr_fc; 
 static uint32_t tzr_scr_seen, tzr_scr_next, tzr_scr_ack_ms;
 static uint8_t tzr_scr_seq, tzr_scr_hello;
 
-static void tzr_scr_mark(uint32_t x, uint32_t y, uint32_t w, uint32_t h)
+/* a tile whose pixels changed: dirty, and a little hotter */
+static void tzr_scr_mark1(uint32_t t)
 {
-    uint32_t tx, ty, tx1 = (x + w - 1u) / TZR_SCR_T, ty1 = (y + h - 1u) / TZR_SCR_T;
-    for (ty = y / TZR_SCR_T; ty <= ty1; ty++)
-        for (tx = x / TZR_SCR_T; tx <= tx1; tx++) {
-            uint32_t t = ty * TZR_SCR_TC + tx;
-            tzr_scr_dirty[t >> 5] |= 1u << (t & 31u);
-            if (tzr_scr_heat[t] < 224u)
-                tzr_scr_heat[t] = (uint8_t)(tzr_scr_heat[t] + 32u);
-        }
+    tzr_scr_dirty[t >> 5] |= 1u << (t & 31u);
+    if (tzr_scr_heat[t] < 224u)
+        tzr_scr_heat[t] = (uint8_t)(tzr_scr_heat[t] + 32u);
 }
 
-/* lcd.c: the pixels of a blit (px: w x h, byte-swapped as the panel takes them) */
-static void tzr_scr_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *px)
+/* 1.0.18: only the tiles whose pixels really change are marked. The screens draw whole bands again (the Loopy
+ * screen all of it, at least once a second), and the same pixels again went out again: a whole screen a second,
+ * about 1,000 messages, even when nothing moved. ch[] collects the changed tiles of one row of tiles. */
+static void tzr_scr_put_row(uint16_t *d, const uint16_t *s, uint16_t c, uint32_t x, uint32_t w, uint8_t *ch)
 {
-    uint32_t r, i, cw = w, ch = h;
+    uint32_t i;
+    for (i = 0; i < w; i++) {
+        uint16_t v = s ? s[i] : c;
+        if (d[i] != v) {
+            d[i] = v;
+            ch[(x + i) / TZR_SCR_T] = 1u;
+        }
+    }
+}
+
+/* lcd.c: the pixels of a blit (px: w x h, byte-swapped as the panel takes them), or a fill (px 0: c each) */
+static void tzr_scr_paint(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *px, uint32_t stride,
+                          uint16_t c)
+{
+    uint8_t ch[TZR_SCR_TC];
+    uint32_t r, cw = w, chh = h, ty = TZR_SCR_TILES, k;
     if (!w || !h || x >= TZR_SCR_N || y >= TZR_SCR_N)
         return;
     if (x + cw > TZR_SCR_N)
         cw = TZR_SCR_N - x;
-    if (y + ch > TZR_SCR_N)
-        ch = TZR_SCR_N - y;
-    for (r = 0; r < ch; r++) {
-        uint16_t *d = &tzr_scr_fb[(y + r) * TZR_SCR_N + x];
-        const uint16_t *s = px + r * w;
-        for (i = 0; i < cw; i++)
-            d[i] = s[i];
+    if (y + chh > TZR_SCR_N)
+        chh = TZR_SCR_N - y;
+    for (r = 0; r <= chh; r++) {
+        uint32_t row = (y + r) / TZR_SCR_T;
+        if (r == chh || row != ty) {                      /* a row of tiles ends: mark what changed in it */
+            if (ty != TZR_SCR_TILES)
+                for (k = x / TZR_SCR_T; k <= (x + cw - 1u) / TZR_SCR_T; k++)
+                    if (ch[k])
+                        tzr_scr_mark1(ty * TZR_SCR_TC + k);
+            if (r == chh)
+                break;
+            ty = row;
+            for (k = 0; k < TZR_SCR_TC; k++)
+                ch[k] = 0;
+        }
+        tzr_scr_put_row(&tzr_scr_fb[(y + r) * TZR_SCR_N + x], px ? px + r * stride : 0, c, x, cw, ch);
     }
-    tzr_scr_mark(x, y, cw, ch);
+}
+
+static void tzr_scr_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *px)
+{
+    tzr_scr_paint(x, y, w, h, px, w, 0);
 }
 
 /* lcd.c: a fill (c as RGB565; the panel gets it byte-swapped) */
 static void tzr_scr_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
 {
-    uint32_t r, i;
-    uint16_t sw = (uint16_t)((c >> 8) | (c << 8));
-    if (!w || !h || x >= TZR_SCR_N || y >= TZR_SCR_N)
-        return;
-    if (x + w > TZR_SCR_N)
-        w = TZR_SCR_N - x;
-    if (y + h > TZR_SCR_N)
-        h = TZR_SCR_N - y;
-    for (r = 0; r < h; r++)
-        for (i = 0; i < w; i++)
-            tzr_scr_fb[(y + r) * TZR_SCR_N + x + i] = sw;
-    tzr_scr_mark(x, y, w, h);
+    tzr_scr_paint(x, y, w, h, 0, 0, (uint16_t)((c >> 8) | (c << 8)));
 }
 
 /* usb.c (the USB ISR): a viewer's message. mode 0: it came as SysEx, 1: as channel 15's CC 103-106 */
 static void tzr_scr_cmd(uint8_t op, uint8_t arg, uint8_t mode, uint8_t flags)
 {
     if (op == 0x70u) {
-        tzr_scr_div = arg >= 1u && arg <= 16u ? arg : (flags & 1u) || mode ? 1u : 4u;
+        /* 1.0.18: up to 127, and slower when the viewer doesn't say: a Loopy screen with clips playing changes about
+         * 1,000 messages' worth a second, and on channel 15 each message is some 20 MIDI messages through Loopy */
+        tzr_scr_div = arg >= 1u && arg <= 127u ? arg : mode ? 32u : 8u;
         tzr_scr_fc = (uint8_t)((flags & 1u) || mode);     /* a channel-15 viewer always acknowledges */
         tzr_scr_mode = mode;
         tzr_scr_rx_start++;
@@ -354,7 +371,9 @@ static void tzr_scr_poll(uint32_t now, const char *version)
     if (!tzr_scr_on)
         return;
     if (tzr_scr_fc && tzr_scr_sent - tzr_scr_acked >= TZR_SCR_WIN && now - tzr_scr_ack_ms > 300u) {
-        tzr_scr_acked = tzr_scr_sent;                     /* an ACK went missing: go on */
+        /* no ACK for 300 ms: one more message, and the viewer's ACK of it opens the window again. 1.0.17B let a whole
+         * window go: a viewer too slow to keep up (inside Loopy) got more and more behind, until it stopped */
+        tzr_scr_acked = tzr_scr_sent - TZR_SCR_WIN + 1u;
         tzr_scr_ack_ms = now;
     }
     if (tzr_scr_hello) {

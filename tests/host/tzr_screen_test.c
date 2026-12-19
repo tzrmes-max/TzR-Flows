@@ -142,6 +142,24 @@ static void viewer_message(const uint8_t *m, uint32_t n)
 static uint8_t msg[64];
 static uint32_t mlen, chan_n, chan_bad, batches_with_screen;
 static int in_chan = 0;
+/* 1.0.18: a slow viewer (inside Loopy). slow_rate: the messages it takes a second (0: all at once) */
+static uint32_t slow_rate, slow_budget, pending_max, ack_loss;
+static uint8_t pend[512][64];
+static uint32_t pend_len[512], pend_r, pend_w;
+static void deliver(const uint8_t *m, uint32_t n)
+{
+    if (!slow_rate) {
+        viewer_message(m, n);
+        return;
+    }
+    CHECK(pend_w - pend_r < 512u && n <= 64u, "the viewer's queue overflowed");
+    memcpy(pend[pend_w % 512u], m, n);
+    pend_len[pend_w % 512u] = n;
+    pend_w++;
+    if (pend_w - pend_r > pending_max)
+        pending_max = pend_w - pend_r;
+}
+
 static void batch(uint32_t midi)
 {
     uint8_t ep[64];
@@ -176,7 +194,7 @@ static void batch(uint32_t midi)
             bytes_out += 4u;
             if (in_chan && mlen - 1u >= chan_n) {
                 msg[mlen++] = 0xF7u;
-                viewer_message(msg, mlen);
+                deliver(msg, mlen);
                 in_chan = 0;
             }
             continue;
@@ -192,7 +210,7 @@ static void batch(uint32_t midi)
         bytes_out += nb;
         if (cin != 4u) {
             CHECK(in_msg, "a message's end without its start in the batch");
-            viewer_message(msg, mlen);
+            deliver(msg, mlen);
             in_msg = 0;
         }
     }
@@ -206,12 +224,23 @@ static void run(uint32_t passes, uint32_t midi_every)
     for (uint32_t i = 0; i < passes; i++) {
         if (alive && i % 2u == 0 && now % 1000u == 0)
             tzr_scr_cmd(0x70u, (uint8_t)speed, (uint8_t)mode, (uint8_t)claims);
-        tzr_scr_poll(now, "1.0.17B");
+        tzr_scr_poll(now, "1.0.18");
         batch(midi_every && i % midi_every == 0 ? 1u + rnd(16) : 0u);
         if (tzr_scr_sent - tzr_scr_acked > max_unacked)
             max_unacked = tzr_scr_sent - tzr_scr_acked;
+        if (slow_rate && i % 2u == 0) {             /* the slow viewer takes what it can this millisecond */
+            slow_budget += slow_rate;
+            while (slow_budget >= 1000u && pend_r != pend_w) {
+                viewer_message(pend[pend_r % 512u], pend_len[pend_r % 512u]);
+                pend_r++;
+                slow_budget -= 1000u;
+            }
+            if (pend_r == pend_w && slow_budget > 1000u)
+                slow_budget = 1000u;
+        }
         if (acking && got_since_ack && (got_since_ack >= 8u || i % 40u == 0)) {
-            tzr_scr_cmd(0x73u, (uint8_t)last_seq, (uint8_t)mode, 0u);
+            if (!ack_loss || rnd(ack_loss))         /* one ACK in ack_loss goes missing */
+                tzr_scr_cmd(0x73u, (uint8_t)last_seq, (uint8_t)mode, 0u);
             got_since_ack = 0;
         }
         if (i % 2u == 0)
@@ -338,6 +367,37 @@ int main(void)
     blit(0, 0, 240, 240);
     run(4000, 0);
     CHECK(msgs == m1, "%u messages after 11 s of silence", msgs - m1);
+
+    /* 1.0.18: a slow viewer never gets behind. Ten minutes of a screen that moves all the time, inside Loopy (channel
+     * 15, one message in 32 batches); the viewer takes 40 messages a second and one ACK in ten goes missing. The
+     * keyboard keeps no more than its window waiting, and something reaches the viewer every 2 s at least. */
+    {
+        uint32_t quiet = 0, stall = 0, last = msgs, g0 = gaps;
+        mode = 1; acking = 1; alive = 1; claims = 1; speed = 32u; slow_rate = 40u; ack_loss = 10u; pending_max = 0;
+        tzr_scr_cmd(0x70u, 32u, 1u, 1u);
+        for (int s = 0; s < 600 * 8; s++) {
+            blit(rnd(200), rnd(200), 1u + rnd(40), 1u + rnd(40));
+            run(250, 0);                                /* 125 ms */
+            if (msgs == last) {
+                if (++quiet > stall)
+                    stall = quiet;
+            } else
+                quiet = 0;
+            last = msgs;
+        }
+        CHECK(pending_max <= TZR_SCR_WIN + 1u, "%u messages waited for the slow viewer", pending_max);
+        CHECK(stall * 125u <= 2000u, "nothing reached the viewer for %u ms", stall * 125u);
+        CHECK(gaps == g0, "%u gaps", gaps - g0);
+        slow_rate = 0; ack_loss = 0;
+        while (pend_r != pend_w) {
+            viewer_message(pend[pend_r % 512u], pend_len[pend_r % 512u]);
+            pend_r++;
+        }
+        run(60000, 0);
+        CHECK(same(), "after ten minutes with a slow viewer");
+        printf("a slow viewer, ten minutes inside Loopy: at most %u messages waiting, nothing for at most %u ms\n",
+               pending_max, stall * 125u);
+    }
 
     printf("%s: %u messages, %u batches with the screen\n", fails ? "FAIL" : "PASS", msgs, batches_with_screen);
     return fails ? 1 : 0;

@@ -33,6 +33,8 @@ void smk_apc_clock_tick(void) {}
 void smk_apc_clock_start(void) {}
 void smk_apc_clock_position(uint32_t sixteenths) { (void)sixteenths; }
 void smk_ck_midi_stop(void) {}
+void smk_apc_clock_stop(void) {}
+void smk_apc_clock_continue(void) {}
 int smc_connected(void) { return 0; }
 /* This fixture models disconnected SMC; project_smc_runtime_test.c covers
  * the production SMC project-active/reset implementation. */

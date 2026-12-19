@@ -30,6 +30,8 @@ void smk_apc_clock_tick(void) {}
 void smk_apc_clock_start(void) {}
 void smk_apc_clock_position(uint32_t s) { (void)s; }
 void smk_ck_midi_stop(void) {}
+void smk_apc_clock_stop(void) {}
+void smk_apc_clock_continue(void) {}
 int smc_connected(void) { return 0; }
 int smc_project_active(void) { return 0; }
 void smc_project_reset(void) {}

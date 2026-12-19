@@ -288,6 +288,11 @@ static volatile uint8_t apc_clock_seen;
 #include "app/tzr_loopy_screen.h"
 static uint8_t was_on;   /* 0: the next smk_clip_lcd_draw draws at once */
 static volatile uint32_t tzr_ticks, tzr_anchor, tzr_loop_len, tzr_rec_t0, tzr_rec_t1;
+/* LOOP.Y Flow 1.0.18: Loopy's transport. Loopy may go on sending clock while it is stopped: after MIDI Stop the
+ * bars on the Loopy screen stay where they stopped (tzr_stop_at), Start begins them again from the downbeat, and
+ * Continue goes on from where they stopped. */
+static volatile uint8_t tzr_run = 1u;
+static volatile uint32_t tzr_stop_at;
 static volatile uint8_t tzr_rec, tzr_rec_first, tzr_rec_gone;
 static uint8_t tzr_toast, tzr_toast_idx, tzr_toast_cc, tzr_toast_val, tzr_toast_bank, tzr_fader_bank;
 static uint8_t tzr_keys_ch = 2u, tzr_fader_val[4];
@@ -541,6 +546,7 @@ void smk_apc_clock_start(void)
 {
     apc_clock_count = 0u;
     tzr_anchor = tzr_ticks;                     /* LOOP.Y Flow: Loopy's loop starts again */
+    tzr_run = 1u;                               /* LOOP.Y Flow 1.0.18: and the bars run */
     ck_start_req = 1;
 }
 /* Called for each incoming MIDI Clock pulse (24 pulses per quarter note). */
@@ -548,6 +554,22 @@ void smk_apc_clock_position(uint32_t sixteenths)
 {
     apc_clock_count = sixteenths * 6u;   /* the blink phase follows the song position */
     tzr_anchor = tzr_ticks - sixteenths * 6u;   /* LOOP.Y Flow: and the loop position */
+    tzr_stop_at = tzr_ticks;                    /* LOOP.Y Flow 1.0.18: stopped, the bars show that position */
+}
+/* LOOP.Y Flow 1.0.18: MIDI Stop and Continue (engine.c, from the input that owns the clock) */
+void smk_apc_clock_stop(void)
+{
+    if (tzr_run) {
+        tzr_stop_at = tzr_ticks;
+        tzr_run = 0u;
+    }
+}
+void smk_apc_clock_continue(void)
+{
+    if (!tzr_run) {
+        tzr_anchor += tzr_ticks - tzr_stop_at;  /* the pulses while stopped do not count */
+        tzr_run = 1u;
+    }
 }
 void smk_apc_clock_tick(void)
 {
@@ -729,7 +751,7 @@ uint8_t smk_clip_lcd_draw(uint32_t w, uint32_t h)
     s.clock = (uint8_t)(apc_clock_seen && fm1_ms - apc_clock_last_ms <= 500u);
     s.blink = (uint8_t)(s.clock ? smk_apc40_beat_phase(apc_clock_count) < 128u : !((fm1_ms / 250u) & 1u));
     s.rec = tzr_rec;
-    since = tzr_ticks - tzr_anchor;
+    since = (tzr_run ? tzr_ticks : tzr_stop_at) - tzr_anchor;   /* 1.0.18: stopped, the bars stand still */
     s.since = s.pos = since;
     s.len = tzr_loop_bars ? (1u << (tzr_loop_bars - 1u)) * 96u : tzr_loop_len;
     if (tzr_toast && (int32_t)(tzr_toast_until - fm1_ms) > 0) {

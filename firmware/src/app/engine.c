@@ -1486,6 +1486,8 @@ uint8_t smk_clip_mode_on(void);
 void smk_apc_clock_tick(void);
 void smk_apc_clock_start(void);
 void smk_apc_clock_position(uint32_t sixteenths);
+void smk_apc_clock_stop(void);       /* LOOP.Y Flow 1.0.18: the Loopy screen's bars stop and go on */
+void smk_apc_clock_continue(void);
 __attribute__((weak)) void smk_trs_rt(uint32_t st) { (void)st; }   /* Tzr Flows: smk_trs_out.c sends the clock on to
                                                                    * the TRS jack; host builds without it use this */
 void smk_ck_midi_stop(void);
@@ -1715,8 +1717,12 @@ __attribute__((noinline)) static void midi_in(uint32_t pkt)
         smk_apc_clock_start();
     else if (st == 0xF2)
         smk_apc_clock_position((uint32_t)d1 | (uint32_t)d2 << 7);   /* Song Position: 6 ticks per unit */
-    else if (st == 0xFC)
+    else if (st == 0xFB)
+        smk_apc_clock_continue();   /* LOOP.Y Flow 1.0.18: the Loopy screen's bars go on */
+    else if (st == 0xFC) {
         smk_ck_midi_stop();         /* clip mode keybed: the arp stops its notes (main_fm1.c) */
+        smk_apc_clock_stop();       /* LOOP.Y Flow 1.0.18: and the Loopy screen's bars stand still */
+    }
     /* Clip mode: Loopy Start, Continue and Stop must not go back to the host as
      * X0X transport (no echo). With clip mode off, nothing changes (agent-rules 2). */
     if (st >= 0xFA && st <= 0xFC && smk_clip_mode_on())

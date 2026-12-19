@@ -140,5 +140,5 @@ ex.sim_scr_cmd(0x70, 1, mode, 1);
 scenes();
 
 console.log(`${fails ? 'FAIL' : 'PASS'}: ${msgs} messages, ${(bytes / 1024).toFixed(1)} KB, ${hellos} HELLO (${version}), ${gaps} gaps`);
-if (gaps || version !== '1.0.17B') { fails++; console.log('FAIL: seq or HELLO'); }
+if (gaps || version !== '1.0.18') { fails++; console.log('FAIL: seq or HELLO'); }
 process.exit(fails ? 1 : 0);
