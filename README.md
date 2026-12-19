@@ -57,6 +57,16 @@ The firmware builds on Ubuntu, or in WSL on Windows, with the JieLi toolchain. `
 
 The website, with the installer and the simulator: `sh tools/simulator/build.sh /tmp/sim.html`, then `python3 tools/make_loopy_site.py site --sim /tmp/sim.html`. The site shows the version in `web/RELEASED`, and its simulator must be that version: each new version is tested on the keyboard before it goes on the site.
 
+## Made with thanks
+
+LOOP.Y Flow is my thank-you to [Loopy Pro](https://loopypro.com), the DAW that changed my world over the last few years, and to Michael Tyson, its developer. I made it for the wonderful community that has grown around Loopy Pro.
+
+The many hours that went into it were for that community. Thank you, too, to everyone who has already given their own time to it, for free. I'm open to interesting collaborations, and LOOP.Y Flow will keep getting better, for all of us.
+
+The open-source revolution is changing the rules of the game again. Together, we can build really impressive tools, made to fit each one of us.
+
+— TzR Flows
+
 ## License
 
 LOOP.Y Flow is free software under the GNU General Public License v3: see [LICENSE](LICENSE). It's a modified version of DnBOX, as [NOTICE](NOTICE.md) says. It comes with no warranty, and you install it at your own risk.
