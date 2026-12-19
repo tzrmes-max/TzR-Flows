@@ -2,5 +2,49 @@
   "repo": "https://github.com/tzrmes-max/TzR-Flows",
   "pages": "https://tzrmes-max.github.io/TzR-Flows",
   "latest": null,
-  "versions": []
+  "versions": [
+    {
+      "version": "1.0.17",
+      "label": "test version, not released yet",
+      "status": "dev-checked",
+      "source_commit": "1f58120d35082e93fd8d3ff52f0b591f29c9ef1b",
+      "firmware_tree_sha": "bcce119113b571175df1b5fb5f745422d9a57de8",
+      "qa_pass": true,
+      "source_licenses_approved": true,
+      "models": {
+        "elite": {
+          "product": "SMK-37 Elite_900",
+          "size": 651732,
+          "sha256": "319863b2d4cbf50b6272c219d427869971165e346667895b85d1da4f04a2cd5f",
+          "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
+          "pkg": "https://tzrmes-max.github.io/TzR-Flows/firmware/LOOP.Y-Flow-1.0.17-SMK37-Elite-midi-only.fwsc"
+        },
+        "pro": {
+          "product": "SMK-37 Pro_900",
+          "size": 651730,
+          "sha256": "83163d801d47fc26c50229792a5e8622cbd7848ababa6153983ea6277ddc4522",
+          "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
+          "pkg": "https://tzrmes-max.github.io/TzR-Flows/firmware/LOOP.Y-Flow-1.0.17-SMK37-Pro-midi-only.fwsc"
+        }
+      }
+    },
+    {
+      "version": "1.0.17 screen",
+      "label": "ALPHA, experimental: the screen version, for testing only",
+      "status": "dev-checked",
+      "source_commit": "1f58120d35082e93fd8d3ff52f0b591f29c9ef1b",
+      "firmware_tree_sha": "bcce119113b571175df1b5fb5f745422d9a57de8",
+      "qa_pass": true,
+      "source_licenses_approved": true,
+      "models": {
+        "elite": {
+          "product": "SMK-37 Elite_900",
+          "size": 651732,
+          "sha256": "97948e1562eecf905c659a697a8a8aa4b211fb0ea4e3c6ad2457895140819422",
+          "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
+          "pkg": "https://tzrmes-max.github.io/TzR-Flows/firmware/LOOP.Y-Flow-1.0.17-SMK37-Elite-screen.fwsc"
+        }
+      }
+    }
+  ]
 }
