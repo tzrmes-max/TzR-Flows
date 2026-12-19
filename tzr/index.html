@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TzR Flows</title>
+<meta name="description" content="TzR Flows: live looping. Videos on YouTube, news on Facebook.">
+<link rel="icon" href="../assets/tzr-flows-128.png">
+<style>
+:root{color-scheme:dark;--maroon:#47141e;--ink:#fdebc0;--dim:#e8b9a8}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:28px 20px max(28px,env(safe-area-inset-bottom));
+  background:radial-gradient(120% 70% at 50% 0%,#7a2434 0%,var(--maroon) 48%,#1d070c 100%);color:var(--ink);
+  font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}
+main{width:min(100%,420px);display:grid;justify-items:center;gap:14px}
+.logo{width:min(64vw,260px);aspect-ratio:1;border-radius:50%;display:block;box-shadow:0 24px 60px -18px #000,0 0 0 1px #ffffff14}
+h1{margin:6px 0 0;font-size:30px;letter-spacing:.06em;font-weight:800}
+p{margin:0;color:var(--dim)}
+.links{width:100%;display:grid;gap:12px;margin-top:14px}
+.links a{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;border-radius:16px;text-decoration:none;
+  font-weight:700;font-size:18px;letter-spacing:.02em}
+.links a:focus-visible{outline:3px solid #fdebc0;outline-offset:3px}
+.yt{background:linear-gradient(90deg,#ee4a6b,#f7a08f 55%,#fde3b5);color:var(--maroon)}
+.fb{border:2px solid #f7a08f;color:var(--ink)}
+.links svg{width:22px;height:22px;flex:none}
+.more{margin-top:18px;font-size:14px}
+.more a{color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="../assets/tzr-flows-512.png" alt="TzR Flows" width="260" height="260">
+  <h1>TzR Flows</h1>
+  <p>Live looping</p>
+  <div class="links">
+    <a class="yt" href="https://www.youtube.com/@tzrflows4237"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>YouTube</a>
+    <a class="fb" href="https://www.facebook.com/p/Tzr-Flows-100083032037176/"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 5h16v11H9l-5 4z"/></svg>Facebook</a>
+  </div>
+  <p class="more">A TzR Flows project: <a href="../">LOOP.Y Flow</a>, firmware for the M-VAVE SMK-37</p>
+</main>
+</body>
+</html>
