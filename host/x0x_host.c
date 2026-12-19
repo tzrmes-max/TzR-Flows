@@ -53,6 +53,7 @@
 
 /* ------------------------------------------------------------ screen --- */
 static uint16_t fb[240 * 240];          /* RGB565, byte-swapped as the panel takes it (gfx.c) */
+#include "../firmware/src/app/tzr_screen.h"   /* LOOP.Y Flow 1.0.17: the screen version (X0X_TZR_SCREEN), as lcd.c */
 static void lcd_sync(void) {}
 static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
 {
@@ -61,6 +62,9 @@ static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
     for (j = y; j < y + h && j < 240u; j++)
         for (i = x; i < x + w && i < 240u; i++)
             fb[j * 240u + i] = sc;
+#if X0X_TZR_SCREEN
+    tzr_scr_fill(x, y, w, h, c);
+#endif
 }
 static uint32_t blits;
 static uint64_t blit_px;                 /* pixels sent: a frame's SPI time (tests) */
@@ -73,6 +77,9 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
         for (i = 0; i < w; i++)
             if (x + i < 240u && y + j < 240u)
                 fb[(y + j) * 240u + x + i] = px[j * w + i];
+#if X0X_TZR_SCREEN
+    tzr_scr_blit(x, y, w, h, px);
+#endif
 }
 #include "../firmware/src/gfx.c"
 

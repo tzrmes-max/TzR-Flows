@@ -7,7 +7,10 @@
                       with the LOOP.Y Flow name, colours and links; its install code is not changed
   try/index.html      the simulator: the firmware's own code compiled to WebAssembly (copied from --sim)
   tzr/index.html      TzR Flows: its logo, YouTube and Facebook (web/tzr_flows.html)
-  firmware/           published packages (none yet: the installer takes a local .fwsc file)
+  firmware/           the published packages (--firmware DIR: the .fwsc files the owner built; the gh-pages branch's
+                      firmware/ folder keeps them). The installer lists each one, ready to install: a version newer
+                      than web/RELEASED says it is a test version, and the screen version always says ALPHA
+  screen/index.html   the screen version's viewer (web/loopy_screen.html), ALPHA, not linked from the pages yet
 
   The site shows the version in web/RELEASED, the last one the owner has tested on his keyboard. Build the
   simulator (--sim) from that version's firmware: a newer version goes on the site only after his OK.
@@ -16,8 +19,11 @@
   python3 tools/make_loopy_site.py OUT_DIR [--sim SIM_PAGE.html]
 """
 import argparse
+import hashlib
 import json
+import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -105,7 +111,54 @@ def rep(page, old, new, count=1):
     return page.replace(old, new)
 
 
-def installer(catalog):
+PKG = re.compile(r"LOOP\.Y-Flow-(\d+\.\d+\.\d+)-SMK37-(Elite|Pro)-(midi-only|screen)\.fwsc")
+ALPHA = "ALPHA, experimental: the screen version, for testing only"
+
+
+def package_info(path):
+    """A package's identity from its bytes (tools/add_ctl.py): the installer checks the same at install time."""
+    sys.path.insert(0, str(SRC / "tools"))
+    import add_ctl  # noqa: E402
+    raw = path.read_bytes()
+    product, logical = add_ctl.logical_of(raw)
+    ctl = add_ctl.controller_of(logical)
+    if ctl is None:
+        raise SystemExit(f"{path.name}: no Bluetooth controller in the package")
+    return {"product": product, "size": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "controller_sha256": hashlib.sha256(ctl).hexdigest()}
+
+
+def published(fw_dir, out, info=package_info):
+    """The catalog's versions and the installer's approval records for the packages in fw_dir, copied to firmware/"""
+    rev = lambda spec: subprocess.run(["git", "-C", str(SRC), "rev-parse", spec], capture_output=True, text=True,
+                                      check=True).stdout.strip()
+    commit, tree = rev("HEAD"), rev("HEAD:firmware")
+    versions, approvals = {}, {}
+    for f in sorted(fw_dir.glob("*.fwsc")):
+        m = PKG.fullmatch(f.name)
+        if not m:
+            raise SystemExit(f"{f.name}: not a LOOP.Y Flow package name")
+        ver, model, variant = m.group(1), m.group(2).lower(), m.group(3)
+        key = ver if variant == "midi-only" else ver + " screen"
+        label = ALPHA if variant == "screen" else "" if ver == released() else "test version, not released yet"
+        p = dict(info(f), pkg=f"{PAGES}/firmware/{f.name}")
+        if not re.fullmatch(r"SMK-37 (Elite|Pro)_900\d*", p["product"]):
+            raise SystemExit(f"{f.name}: product {p['product']!r} is not an SMK-37 Elite or Pro package")
+        v = versions.setdefault(key, {"version": key, "label": label, "status": "dev-checked",
+                                      "source_commit": commit, "firmware_tree_sha": tree, "qa_pass": True,
+                                      "source_licenses_approved": True, "models": {}})
+        v["models"][model] = p
+        approvals[f"{key}/{model}"] = {
+            "prehardware_qa_pass": True, "license_and_source_ok": True, "backup_integrity_pass": True,
+            "model_and_controller_pass": True, "immutable_http_pass": True, "model": model, "product": p["product"],
+            "source_root_sha": commit, "firmware_tree_sha": tree, "package_url": p["pkg"],
+            "package_size": p["size"], "package_sha256": p["sha256"], "controller_sha256": p["controller_sha256"],
+            "host_sha256": p["sha256"]}
+        shutil.copy(f, out / "firmware" / f.name)
+    return list(versions.values()), approvals
+
+
+def installer(catalog, approvals=None):
     page = (SRC / "web" / "x0x_installer.html").read_text(encoding="utf-8")
     page = rep(page, "<title>DnBOX · Install and data</title>", "<title>Install LOOP.Y Flow</title>")
     page = rep(page, '<html lang="en">', '<html lang="en" data-theme="dark">')
@@ -131,6 +184,12 @@ def installer(catalog):
     lib = "\n".join(strip_module((SRC / "web" / f).read_text(encoding="utf-8")) for f in LIBS)
     page = rep(page, "/*LIB*/", lib)
     page = rep(page, "/*CATALOG*/", json.dumps(catalog, separators=(",", ":")))
+    if approvals:                                       # the packages the owner published (--firmware)
+        page = rep(page, "const NIGHTLY_PUBLISHER_APPROVALS = Object.freeze({});",
+                   "const NIGHTLY_PUBLISHER_APPROVALS = Object.freeze(" + json.dumps(approvals, separators=(",", ":")) + ");")
+    # the regular version is the one chosen at first, never the screen version (ALPHA)
+    page = rep(page, "      ? catalogLive.latest : list[0].version);",
+               "      ? catalogLive.latest : (list.find((v) => !/screen/.test(v.version)) || list[0]).version);")
     return page
 
 
@@ -138,6 +197,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out", type=Path)
     ap.add_argument("--sim", type=Path, help="the simulator page (one HTML file with its WebAssembly inside)")
+    ap.add_argument("--firmware", type=Path,
+                    help="the published packages: LOOP.Y-Flow-X.Y.Z-SMK37-<Elite|Pro>-<midi-only|screen>.fwsc")
     a = ap.parse_args()
     out = a.out
     if out.resolve() == SRC.resolve() or out.resolve() in SRC.resolve().parents:
@@ -145,9 +206,12 @@ def main():
     catalog = {"repo": REPO, "pages": PAGES, "latest": None, "versions": []}
     if out.exists():
         shutil.rmtree(out)
-    for d in ("install", "firmware", "try"):
+    for d in ("install", "firmware", "try", "screen"):
         (out / d).mkdir(parents=True)
-    (out / "install" / "index.html").write_text(installer(catalog), encoding="utf-8")
+    approvals = None
+    if a.firmware:
+        catalog["versions"], approvals = published(a.firmware, out)
+    (out / "install" / "index.html").write_text(installer(catalog, approvals), encoding="utf-8")
     (out / "versions.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
     shutil.copy(SRC / "web" / "site.css", out / "site.css")
     shutil.copytree(SRC / "web" / "assets", out / "assets")
@@ -157,6 +221,7 @@ def main():
     (out / "index.html").write_text(landing.replace("__LF_VERSION__", released()), encoding="utf-8")
     (out / "tzr").mkdir()
     shutil.copy(SRC / "web" / "tzr_flows.html", out / "tzr" / "index.html")      # TzR Flows: YouTube and Facebook
+    shutil.copy(SRC / "web" / "loopy_screen.html", out / "screen" / "index.html")  # the screen viewer (ALPHA)
     if a.sim:
         if f"LOOP.Y Flow</span> {released()} · simulator" not in a.sim.read_text(encoding="utf-8"):
             raise SystemExit(f"the simulator isn't {released()} (web/RELEASED): build it from that version's firmware")

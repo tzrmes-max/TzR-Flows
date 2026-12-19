@@ -1050,6 +1050,11 @@ static void sysex_byte(uint8_t b)
 #endif
             apc40_introduction_reply();
         }
+#if X0X_TZR_SCREEN
+        /* LOOP.Y Flow 1.0.17: the screen viewer, F0 7D 4C op [arg] F7 (app/tzr_screen.h) */
+        if (usb.sx_len >= 5u && usb.sysex[1] == 0x7Du && usb.sysex[2] == 0x4Cu)
+            tzr_scr_cmd(usb.sysex[3], usb.sx_len >= 6u ? usb.sysex[4] : 0u);
+#endif
         for (i = 0; ok && i < 6u; i++)
             ok = usb.sysex[i] == UBOOT_KEY[i];
         if (ok) {
@@ -1223,13 +1228,19 @@ static void ep1_tx(void)
     uint32_t csr, n = 0;
     /* Retry a sticky APC SysEx reply after TX drain frees ring space (ISR-safe). */
     usb_sx_answer();
+#if X0X_TZR_SCREEN
+#define TZR_SCR_IDLE (!TZR_SCR_PENDING())
+#else
+#define TZR_SCR_IDLE 1
+#endif
 #if FELUCCA_OTA
-    if (mo_w == mo_r && so_w == so_r)
+    if (mo_w == mo_r && so_w == so_r && TZR_SCR_IDLE)
         return;
 #else
-    if (mo_w == mo_r)
+    if (mo_w == mo_r && TZR_SCR_IDLE)
         return;
 #endif
+#undef TZR_SCR_IDLE
     sie_wr(S_INDEX, 1);
     csr = sie_rd(S_TXCSR1);
     if (csr & 0x01u)
@@ -1255,6 +1266,12 @@ static void ep1_tx(void)
         RING_PUBLISH();
         mo_r++;
     }
+#if X0X_TZR_SCREEN
+#if FELUCCA_OTA
+    if (!sx_busy && so_r == so_w)                       /* no installer or APC SysEx waits */
+#endif
+        n = tzr_scr_take(ep1tx, n);                     /* LOOP.Y Flow 1.0.17: the screen, after the MIDI */
+#endif
     if (!n)
         return;
     fm1_usb_ep_send(1, ep1tx, n);

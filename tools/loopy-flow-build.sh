@@ -106,13 +106,13 @@ TZR_TEXT=("all of $VER" "$VER without the MIDI MONITOR page"
           "$VER without the MIDI MONITOR page, the new drum bar and panel and the MIDI lines")
 TZR_SAVE=(0 645 1550 2510)
 LVL=0
-build_one() {   # variant model uac builddir package: a variant that does not build is skipped, the others go on
+build_one() {   # variant model uac builddir package [switches]: a variant that does not build is skipped, the others go on
     local log="$OUT/build-$1.log" ex next
     printf '\n-- %s (MODEL=%s X0X_UAC=%s)\n' "$1" "$2" "$3"
     while :; do
         rm -rf "build/$4" "$OUT/app-$1.fwsc" "$OUT/$NAME-$1.fwsc"   # each try compiles from scratch
         printf '   %s\n' "${TZR_TEXT[$LVL]}"
-        if env X0X_TZR_NOSOUND=1 ${TZR_LEVELS[$LVL]} MODEL="$2" X0X_UAC="$3" bash build.sh --board smk37 2>&1 | tee "$log" &&
+        if env X0X_TZR_NOSOUND=1 ${6:-} ${TZR_LEVELS[$LVL]} MODEL="$2" X0X_UAC="$3" bash build.sh --board smk37 2>&1 | tee "$log" &&
            cp "build/$5" "$OUT/app-$1.fwsc" &&
            python3 tools/check_native_build_output.py package "$OUT/app-$1.fwsc" --model "$2"; then
             BUILT+=("$1:$2")
@@ -134,6 +134,8 @@ build_one() {   # variant model uac builddir package: a variant that does not bu
 }
 build_one Elite-midi-only elite 0 smk37-elite x0x-smk37-elite.fwsc
 build_one Pro-midi-only pro 0 smk37 x0x-smk37.fwsc
+# the screen version (1.0.17, ALPHA: experimental, for testing only): the Elite one with its screen to the viewer page
+build_one Elite-screen elite 0 smk37-elite x0x-smk37-elite.fwsc X0X_TZR_SCREEN=1
 [ -f "$OUT/app-Elite-midi-only.fwsc" ] || die "the Elite MIDI-only firmware did not build"
 
 step "6/7 Bluetooth controller (JieLi's files, each checked by SHA-256)"

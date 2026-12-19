@@ -30,6 +30,10 @@ The SMK-37 Elite is supported. The package for the SMK-37 Pro is included, but i
 
 Want to see it first? The simulator runs LOOP.Y Flow's own code in your browser: **https://tzrmes-max.github.io/TzR-Flows/#try**
 
+## The screen version (alpha)
+
+**ALPHA, experimental, for testing only.** `LOOP.Y-Flow-…-SMK37-Elite-screen.fwsc` is the Elite firmware plus its screen, live in a viewer page: on iPad in the free MIDIWeb Browser app next to Loopy Pro, or in Chrome or Edge on a computer. MIDI always goes first, and nothing is sent while no viewer is open. If anything goes wrong, install the regular `…-midi-only.fwsc` again.
+
 ## Set up Loopy Pro
 
 The keyboard shows up as **LOOP.Y Flow SMK37 ELITE**, with two USB MIDI ports: **LOOP.Y Control** and **LOOP.Y Drums**.

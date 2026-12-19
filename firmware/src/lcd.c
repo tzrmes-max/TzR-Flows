@@ -7,6 +7,7 @@
  * a write to its source buffer (lcd_sync), waits for it, so the main loop works
  * while the last strip of a frame goes out. */
 /* pins and SPI1: hal/fm1_lcd_hw.h */
+#include "app/tzr_screen.h"       /* LOOP.Y Flow 1.0.17: the screen version's copy of the panel (X0X_TZR_SCREEN) */
 #ifndef LCD_BAUD
 #if BOARD_SMK37
 #define LCD_BAUD 4u                /* SMK-37 Pro: 4 = 12 MHz, the stock firmware's rate on its panel and wiring
@@ -100,6 +101,9 @@ static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
     for (i = 0; i < k; i++)
         lcd_fillbuf[i] = (uint16_t)sw;
     lcd_window(x, y, x + w - 1u, y + h - 1u);
+#if X0X_TZR_SCREEN
+    tzr_scr_fill(x, y, w, h, (uint16_t)c);
+#endif
     for (n = w * h; n; n -= k) {
         if (k > n)
             k = n;
@@ -116,6 +120,9 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
     lcd_trace_pixels(w * h * 2u);
 #endif
     lcd_data(px, w * h * 2u);
+#if X0X_TZR_SCREEN
+    tzr_scr_blit(x, y, w, h, px);
+#endif
 }
 
 #if BOARD_SMK37

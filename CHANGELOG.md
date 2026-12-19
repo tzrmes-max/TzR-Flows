@@ -4,7 +4,7 @@ LOOP.Y Flow turns DnBOX 0.0.26 into a MIDI controller for Loopy Pro on the M-VAV
 
 ## The work at a glance
 
-- **17 versions in 8 days,** from 1.0 on December 12 to 1.0.16 on December 19, 2026. One of them, 1.0.14, was built and then dropped.
+- **18 versions in 8 days,** from 1.0 on December 12 to 1.0.17 on December 19, 2026. One of them, 1.0.14, was built and then dropped.
 - **82 files against DnBOX 0.0.26:** 34 new and 48 changed. The firmware gained 2,403 lines and lost 246. The tests gained 2,876 lines, including 20 new host tests.
 - **Every version is checked the same way.** It's applied to a clean copy of DnBOX 0.0.26, the locked settings and the original inputs are verified, and the firmware is compiled for the Elite and the Pro. Then the tests for the parts that changed run, and on most versions the full host suite too, about 450 tests. The suite's only failures are 4 or 5 tests that also fail on the original DnBOX, because of the test environment.
 - **Tested on the keyboard before the website.** A new version goes on the website only after it has been tested on the keyboard. The website shows the version in `web/RELEASED`.
@@ -12,6 +12,7 @@ LOOP.Y Flow turns DnBOX 0.0.26 into a MIDI controller for Loopy Pro on the M-VAV
 
 | Version | In short |
 | --- | --- |
+| [1.0.17](#1017-in-testing) | The screen version, ALPHA: the keyboard's screen live in a viewer page. In testing |
 | [1.0.16](#1016-in-testing) | Its own USB ID for the public release. In testing |
 | [1.0.15](#1015) | The keys on channel 11, and dimmer idle pads |
 | [1.0.14](#1014-dropped) | Dropped: a third USB port for the keys |
@@ -37,6 +38,29 @@ LOOP.Y Flow turns DnBOX 0.0.26 into a MIDI controller for Loopy Pro on the M-VAV
 - **CCs that are yours to map.** The knobs and faders send CCs that the APC40 mkII doesn't use, on channel 16. Loopy doesn't map them by itself, so nothing changes by surprise: you connect them with MIDI Learn.
 - **MIDI only.** The sound engines aren't compiled in. That frees about half of the code space, and the processor only does MIDI. The sequencers still send the same notes at the same times.
 - **Loopy keeps time.** Loopy is the clock master, and the keyboard follows it from one port.
+
+## 1.0.17 (in testing)
+
+**What changed**
+
+- **The screen version, ALPHA (experimental, for testing only).** A package of its own, `…-SMK37-Elite-screen.fwsc`: the keyboard works as usual, and while the viewer page is open (on iPad in the MIDIWeb Browser app, next to Loopy Pro, or in Chrome or Edge on a computer), its screen shows there, live.
+- The regular packages are 1.0.16's, with the new number. They have none of the screen code.
+
+**Why**
+
+- To see everything on the keyboard's screen in a window on the iPad, while playing in Loopy Pro.
+
+**How it works**
+
+- The screen version keeps a copy of the panel, and marks each 16 × 16 tile that changes. While the viewer asks for it (on LOOP.Y Control, again every second), the keyboard sends the changed tiles as SysEx on LOOP.Y Drums, newest pixels first in line.
+- MIDI always goes first: a screen message only fills the room left in a USB batch after the MIDI, and is never split, so no note can land inside it and none waits for it. Nothing goes to Bluetooth or the TRS jack.
+- With no viewer, nothing goes out. Closing the viewer stops it within 4 seconds.
+
+**Checked**
+
+- A new host test: the panel's copy follows every blit and fill; the viewer's decoder ends with exactly the panel's pixels; every message is whole within one USB batch, after its MIDI, on LOOP.Y Drums, at most 48 bytes, in order; START, STOP, REFRESH and the viewer's silence work; nothing goes out without a viewer.
+- End to end on the simulator, with the firmware's own screens: in 8 scenes (the boot flower, Loopy mode waiting and with 40 clips, a clip playing, the drum machine, a menu, a refresh at the lightest speed) the viewer showed the keyboard's screen pixel for pixel. A whole-screen change took 0.5 to 1 second at the Fast speed.
+- The regular package's code is identical to 1.0.16's apart from the version number. Applied cleanly to DnBOX 0.0.26 (85 files), and compiled for the Elite and the Pro, with and without the screen, with sound and reduced. 29 tests of the parts that changed passed (the Pro package tests need the JieLi tools, and were skipped here).
 
 ## 1.0.16 (in testing)
 

@@ -3,6 +3,7 @@
 # LOOP.Y Flow: build the simulator (site/try/): the firmware's host build with the SMK-37 board, as the MIDI-only
 # firmware, compiled to WebAssembly with clang and wasm-ld, then put into one HTML page.
 #   sh tools/simulator/build.sh [OUT.html]      (needs clang, wasm-ld and python3)
+#   SIM_EXTRA=-DX0X_TZR_SCREEN=1 builds the screen version's simulator, for tools/simulator/screen_e2e_test.mjs
 set -e
 D=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$D/../.." && pwd)
@@ -15,7 +16,7 @@ RES=$(clang -print-resource-dir)/include
 mkdir -p "$OUT"
 CF="--target=wasm32-unknown-unknown -O2 -nostdinc -isystem $RES -isystem $D/libc/include -ffp-contract=off -std=c99 -w \
  -DX0X_HOST -DBOARD_SMK37=1 -DX0X_USB_37ELITE=1 '-DSMK_MODEL=\"SMK-37 Elite\"' -DX0X_DEV_PADCAL=0 -DX0X_AUDIO_ROW=1 -DX0X_UAC=0 \
- -DX0X_SEQ_PORT=1 -DX0X_TZR_NOSOUND=1 -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen $ORIGINAL_FLAGS"
+ -DX0X_SEQ_PORT=1 -DX0X_TZR_NOSOUND=1 -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen $ORIGINAL_FLAGS ${SIM_EXTRA:-}"
 M=firmware/src/app/main_fm1.c
 awk '/^static volatile uint8_t clip_grid_mode;/{on=1} /^#include "app\/smk_clip_keys.h"/{on=0} on' $M > $OUT/apc_a.inc
 awk '/^\/\* Loopy Undo \/ Redo/{on=0} on; /^static uint8_t knob_bank_prev;/{on=1}' $M > $OUT/apc_b.inc

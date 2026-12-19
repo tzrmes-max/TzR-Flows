@@ -3104,6 +3104,9 @@ static void fm1_main(void)
 #if BOARD_SMK37
         smk_clip_mode_poll();
 #endif
+#if X0X_TZR_SCREEN
+        tzr_scr_poll(fm1_ms, TZR_VERSION);          /* LOOP.Y Flow 1.0.17: the screen to its viewer */
+#endif
         if (fm1_ms - last_frame >= 16u) {           /* ~60 frames/s at most; input in between */
             last_frame = fm1_ms;
             x0x_dbg.ui_frames++;

@@ -328,6 +328,10 @@ seq_test() {
     fi
     $OUT/seq_test
 }
+tzr_screen_test() {   # LOOP.Y Flow 1.0.17: the screen version's copy of the panel, its messages and the viewer
+    $CC -O2 -Wall -Wextra -Wno-unused-function -o $OUT/tzr_screen tests/host/tzr_screen_test.c || return 1
+    $OUT/tzr_screen
+}
 tzr_drum_rec_midi_test() {   # LOOP.Y Flow: a key-recorded drum hit goes out as MIDI once (real sequencer)
     $CC -O2 -ffp-contract=off -Wall -Wextra -o $OUT/tzr_drum_rec_midi tests/host/tzr_drum_rec_midi_test.c \
         firmware/src/seq/sequencer.c firmware/src/seq/tb3po.c firmware/src/seq/pattern.c || return 1
@@ -617,6 +621,7 @@ run tzr-pad-drums python3 tests/host/tzr_pad_drums_test.py   # LOOP.Y Flow 1.0.9
 run tzr-knob-sens python3 tests/host/tzr_knob_sens_test.py   # LOOP.Y Flow 1.0.12: GLO KNOB SENS (FINE, NORMAL, FAST, MAX), the Loopy CC knobs and the drum machine's
 run tzr-play-note python3 tests/host/tzr_play_note_test.py   # LOOP.Y Flow 1.0.12: GLO PLAY NOTE, PLAY's note 0x5B on channel 16 outside Loopy only when on
 run tzr-wheels-midi python3 tests/host/tzr_wheels_midi_test.py   # LOOP.Y Flow 1.0.13: Loopy mode's wheels as Pitch Bend and CC 1 on the keys' channel
+run tzr-screen tzr_screen_test   # LOOP.Y Flow 1.0.17: the screen version: the panel's copy, whole messages after the MIDI, the viewer's pixels
 run tzr-pad-drum-ui sh tests/host/tzr_pad_drum_ui_test.sh   # LOOP.Y Flow 1.0.9: a drum pad plays always, records with REC
 run tzr-midi-mon python3 tests/host/tzr_midi_mon_test.py   # LOOP.Y Flow 1.0.9: the MIDI monitor's messages and words
 run tzr-drum-bar sh tests/host/tzr_drum_bar_test.sh   # LOOP.Y Flow 1.0.9: the drum bar and panel, the MIDI monitor (PNGs)

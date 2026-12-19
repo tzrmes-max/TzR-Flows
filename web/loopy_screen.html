@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>LOOP.Y Flow · screen (alpha)</title>
+<meta name="description" content="The SMK-37's screen, live, next to Loopy Pro: the viewer for LOOP.Y Flow's screen version.">
+<style>
+:root{color-scheme:dark;--bg:#0b0b10;--card:#15151d;--line:#272734;--ink:#f2f2f6;--dim:#a6a6b8;--ok:#3dd68c;--busy:#ffb23c;--err:#ff5d6c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button,select{font:inherit;color:inherit}
+.app{display:flex;flex-direction:column;height:100%;height:100dvh}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:var(--bg);border-bottom:1px solid var(--line)}
+.bar a{flex:none}.bar img{width:28px;height:28px;border-radius:50%;display:block}
+.name{line-height:1.1}.name b{display:block;font-weight:800;font-size:15px}.name small{display:block;font-size:11.5px;color:var(--dim);font-weight:600}
+.grad{background:linear-gradient(90deg,#ff6a3d,#ff3cc8 52%,#3cc8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.alpha{flex:none;padding:3px 8px;border-radius:99px;background:#ff5d6c;color:#160608;font-size:11.5px;font-weight:800;letter-spacing:.06em}
+.st{margin-inline-start:auto;display:flex;align-items:center;gap:7px;font-size:13px;color:var(--dim);text-align:end}
+.dot{width:9px;height:9px;border-radius:50%;background:#55556a;flex:none}.dot.ok{background:var(--ok);box-shadow:0 0 0 3px #3dd68c33}.dot.busy{background:var(--busy)}.dot.err{background:var(--err)}
+.gear{flex:none;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#1c1c26;cursor:pointer;font-size:18px;line-height:1}
+.stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:10px}
+#lcd{display:block;border-radius:6px;background:#000;box-shadow:0 0 0 1px #1d1d26,0 10px 40px -10px #000}
+.hint{position:absolute;inset:auto 12px 12px;max-width:34em;margin:0 auto;padding:12px 14px;border-radius:14px;background:#15151dee;border:1px solid var(--line);font-size:14px;color:#dcdce6}
+.hint b{color:var(--ink)}.hint p{margin:0 0 6px}.hint p:last-child{margin:0}
+.tools{padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);display:grid;gap:8px;font-size:14px}
+.tools label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tools select{min-height:38px;border-radius:10px;border:1px solid var(--line);background:#1c1c26;padding:0 8px;max-width:100%}
+.stats{font:12.5px ui-monospace,Menlo,monospace;color:var(--dim)}
+.note{margin:0;font-size:13px;color:#ffb3ba}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="bar">
+    <a href="../tzr/" aria-label="TzR Flows"><img src="../assets/tzr-flows-128.png" alt="TzR Flows"></a>
+    <div class="name"><b><span class="grad">LOOP.Y Flow</span> screen</b><small>By TzR Flows</small></div>
+    <span class="alpha" title="The screen version is experimental: for testing only">ALPHA</span>
+    <div class="st"><span class="dot" id="dot"></span><span id="status">Starting…</span></div>
+    <button class="gear" id="gear" type="button" aria-label="Settings" aria-expanded="false">⚙︎</button>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="lcd" width="240" height="240" aria-label="The SMK-37's screen"></canvas>
+    <div class="hint" id="hint" hidden></div>
+  </div>
+  <div class="tools" id="tools" hidden>
+    <label>Speed <select id="speed">
+      <option value="8">Light: least MIDI traffic</option>
+      <option value="4" selected>Normal</option>
+      <option value="2">Fast</option>
+      <option value="1">Fastest</option>
+    </select></label>
+    <label>Keyboard port <select id="port"></select></label>
+    <div class="stats" id="stats">–</div>
+    <p class="note"><b>Alpha, experimental.</b> The screen version of LOOP.Y Flow is for testing only. If anything goes
+      wrong, install the regular version (…-midi-only.fwsc) again.</p>
+  </div>
+</div>
+<script>
+// DECODER-BEGIN: LOOP.Y Flow's screen messages (firmware/src/app/tzr_screen.h). m: one SysEx message, F0 to F7.
+// put(index, rgb565) for each pixel of a TILE (index = y * 240 + x). Returns {op, seq, version?} or null.
+function lfDecode(m, put) {
+  const n = m.length;
+  if (n < 5 || m[0] !== 0xF0 || m[1] !== 0x7D || m[2] !== 0x4C || m[n - 1] !== 0xF7) return null;
+  const op = m[3] >> 5, seq = m[3] & 31;
+  if (op === 1) {
+    let version = '';
+    for (let i = 8; i < n - 1; i++) version += String.fromCharCode(m[i]);
+    return { op, seq, version };
+  }
+  if (op !== 0 || n < 8) return { op, seq };
+  const v = m[4] << 14 | m[5] << 7 | m[6], t = v >> 8;
+  let p = v & 255;
+  if (t >= 225) return { op, seq };
+  const raw = [];
+  for (let i = 7; i < n - 1;) {
+    const top = m[i++];
+    for (let j = 0; j < 7 && i < n - 1; j++) raw.push(m[i++] | ((top >> j) & 1) << 7);
+  }
+  const tx = (t % 15) * 16, ty = ((t / 15) | 0) * 16;
+  for (let k = 0; k < raw.length && p < 256;) {
+    const c = raw[k++];
+    if (c >= 0x80) {
+      const s = raw[k] << 8 | raw[k + 1];
+      k += 2;
+      for (let r = 0; r < c - 0x7E && p < 256; r++, p++) put((ty + (p >> 4)) * 240 + tx + (p & 15), s);
+    } else {
+      for (let r = 0; r <= c && p < 256; r++, p++, k += 2) put((ty + (p >> 4)) * 240 + tx + (p & 15), raw[k] << 8 | raw[k + 1]);
+    }
+  }
+  return { op, seq };
+}
+// DECODER-END
+(() => {
+  const $ = id => document.getElementById(id);
+  const cv = $('lcd'), cx = cv.getContext('2d');
+  const src = document.createElement('canvas'); src.width = src.height = 240;
+  const sx = src.getContext('2d'), img = sx.createImageData(240, 240);
+  const pix = new Uint32Array(img.data.buffer);
+  const big = document.createElement('canvas'), bx = big.getContext('2d');
+  const LUT = new Uint32Array(65536);
+  for (let c = 0; c < 65536; c++) {
+    const r = c >> 11, g = (c >> 5) & 63, b = c & 31;
+    LUT[c] = 0xFF000000 | ((b << 3 | b >> 2) << 16) | ((g << 2 | g >> 4) << 8) | (r << 3 | r >> 2);
+  }
+  pix.fill(0xFF000000);
+  let dirty = true;
+  const put = (i, c) => { pix[i] = LUT[c]; };
+
+  function fit() {
+    const st = $('stage'), s = Math.max(120, Math.floor(Math.min(st.clientWidth, st.clientHeight) - 20));
+    cv.style.width = cv.style.height = s + 'px';
+    const px = Math.max(240, Math.round(s * (window.devicePixelRatio || 1)));
+    if (cv.width !== px) { cv.width = cv.height = px; dirty = true; }
+    const k = Math.ceil(px / 240);
+    if (big.width !== 240 * k) big.width = big.height = 240 * k;
+  }
+  new ResizeObserver(fit).observe($('stage'));
+  fit();
+  function draw() {
+    if (dirty) {
+      dirty = false;
+      sx.putImageData(img, 0, 0);
+      bx.imageSmoothingEnabled = false; bx.drawImage(src, 0, 0, big.width, big.height);
+      cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.drawImage(big, 0, 0, cv.width, cv.height);
+      frames++;
+    }
+    requestAnimationFrame(draw);
+  }
+
+  // ---- state and words ----
+  let access = null, out = null, lastMsg = 0, lastStart = 0, expect = -1, lastRefresh = 0, version = '';
+  let msgs = 0, bytes = 0, frames = 0;
+  function status(text, kind) { $('status').textContent = text; $('dot').className = 'dot' + (kind ? ' ' + kind : ''); }
+  function hint(html) { const h = $('hint'); h.hidden = !html; if (html) h.innerHTML = html; }
+  let speed = '4';
+  try { speed = localStorage.getItem('lf-screen-speed') || '4'; } catch (e) {}
+  $('speed').value = speed;
+  $('speed').onchange = () => { speed = $('speed').value; try { localStorage.setItem('lf-screen-speed', speed); } catch (e) {} start(); };
+  $('gear').onclick = () => { const t = $('tools'); t.hidden = !t.hidden; $('gear').setAttribute('aria-expanded', String(!t.hidden)); fit(); };
+
+  // ---- MIDI ----
+  function send(bytesOut) { if (out) try { out.send(bytesOut); } catch (e) {} }
+  function start() { lastStart = Date.now(); send([0xF0, 0x7D, 0x4C, 0x70, +speed, 0xF7]); }
+  function stop() { send([0xF0, 0x7D, 0x4C, 0x71, 0xF7]); }
+  function refresh() { const now = Date.now(); if (now - lastRefresh > 1500) { lastRefresh = now; send([0xF0, 0x7D, 0x4C, 0x72, 0xF7]); } }
+  function onMessage(e) {
+    const d = e.data;
+    if (!d || d[0] !== 0xF0 || d[1] !== 0x7D || d[2] !== 0x4C) return;
+    const r = lfDecode(d, put);
+    if (!r) return;
+    msgs++; bytes += d.length; lastMsg = Date.now();
+    if (r.op === 1) { version = r.version; expect = (r.seq + 1) & 31; return; }
+    if (expect >= 0 && r.seq !== expect) refresh();
+    expect = (r.seq + 1) & 31;
+    dirty = true;
+  }
+  const isOurs = p => /loop\.?y/i.test(p.name || '') || /smk/i.test(p.name || '');
+  function scan() {
+    const outs = [...access.outputs.values()], sel = $('port'), keep = sel.value;
+    sel.innerHTML = outs.map(o => `<option value="${o.id}">${(o.name || o.id).replace(/[<&]/g, '')}</option>`).join('') ||
+      '<option value="">No MIDI outputs</option>';
+    let pick = outs.find(o => o.id === keep && keep) ||
+      outs.find(o => /loop\.?y/i.test(o.name || '') && /control/i.test(o.name || '')) ||
+      outs.find(o => /loop\.?y/i.test(o.name || '') && !/drum/i.test(o.name || '')) ||
+      outs.find(isOurs) || null;
+    if (pick) sel.value = pick.id;
+    out = pick;
+    for (const i of access.inputs.values()) i.onmidimessage = onMessage;
+    if (out) start();
+  }
+  $('port').onchange = () => { out = access && access.outputs.get($('port').value) || null; start(); };
+
+  function tick() {
+    const now = Date.now();
+    if (!access) return;
+    if (document.visibilityState === 'visible' && out && now - lastStart >= 1000) start();
+    if (!out) {
+      status('Looking for the keyboard', 'busy');
+      hint('<p><b>Connect the SMK-37 with LOOP.Y Flow\'s screen version.</b></p><p>On iPad: plug the keyboard in, then come back to this page. Loopy Pro can stay open.</p>');
+    } else if (now - lastMsg > 3000) {
+      status('Waiting for the screen', 'busy');
+      hint('<p><b>No screen yet.</b> The keyboard needs the <b>screen version</b> of LOOP.Y Flow, the file whose name ends in <b>-screen.fwsc</b>. It\'s an <b>alpha</b>, for testing only.</p><p>Port: ' +
+        (out.name || '').replace(/[<&]/g, '') + '. If that isn\'t LOOP.Y Control, choose it in ⚙︎.</p>');
+    } else {
+      status('Live' + (version ? ' · ' + version : ''), 'ok');
+      hint('');
+    }
+  }
+  setInterval(() => {
+    $('stats').textContent = `${msgs} messages/s · ${(bytes / 1024).toFixed(1)} KB/s · ${frames} frames/s`;
+    msgs = bytes = frames = 0;
+    tick();
+  }, 1000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') start(); else stop(); });
+  window.addEventListener('pagehide', stop);
+
+  if (!navigator.requestMIDIAccess) {
+    status('No Web MIDI here', 'err');
+    hint('<p><b>This browser can\'t reach MIDI.</b></p><p>On iPad, open this page in the free <b>MIDIWeb Browser</b> app, next to Loopy Pro (Split View). On a computer, use Chrome or Edge.</p>');
+  } else {
+    status('Asking for MIDI…', 'busy');
+    navigator.requestMIDIAccess({ sysex: true }).then(a => {
+      access = a;
+      a.onstatechange = () => scan();
+      scan();
+      tick();
+    }, () => {
+      status('MIDI not allowed', 'err');
+      hint('<p><b>The page needs MIDI with SysEx.</b> Allow it when the browser asks, then reload.</p>');
+    });
+  }
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

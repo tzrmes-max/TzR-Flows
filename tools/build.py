@@ -450,10 +450,12 @@ def build_app():
         raise SystemExit("X0X_DEBUG=1 (register peek / poke over USB) is for development builds only")
     # Tzr Flows: X0X_UAC=0 builds a MIDI-only USB device; X0X_TRS_OUT and X0X_CLIP_FADER_CC switch its additions;
     # X0X_TZR_MON, X0X_TZR_DRUMUI and X0X_TZR_MIDILINE its 1.0.9 screens (app/tzr_brand.h); X0X_TZR_NO_BREAK=1
-    # leaves the BREAK part's engine out (dsp/breaks.c); X0X_TZR_NOSOUND=1 leaves every sound out (app/engine.c)
+    # leaves the BREAK part's engine out (dsp/breaks.c); X0X_TZR_NOSOUND=1 leaves every sound out (app/engine.c);
+    # X0X_TZR_SCREEN=1 is the screen version, its screen to a viewer page (app/tzr_screen.h, LOOP.Y Flow 1.0.17)
     for flag in ("X0X_CDC", "X0X_DEBUG", "X0X_DEV_PADCAL", "X0X_DEV_WOBBLE", "X0X_WOBBLE", "X0X_LCD_TRACE",
                  "X0X_UAC", "X0X_TRS_OUT", "X0X_CLIP_FADER_CC", "X0X_SEQ_PORT", "X0X_AUDIO_ROW",
-                 "X0X_TZR_MON", "X0X_TZR_DRUMUI", "X0X_TZR_MIDILINE", "X0X_TZR_NO_BREAK", "X0X_TZR_NOSOUND"):
+                 "X0X_TZR_MON", "X0X_TZR_DRUMUI", "X0X_TZR_MIDILINE", "X0X_TZR_NO_BREAK", "X0X_TZR_NOSOUND",
+                 "X0X_TZR_SCREEN"):
         v = os.environ.get(flag)    # unset: the default in firmware headers / below
         if v in ("0", "1"):
             flags.append(f"-D{flag}={v}")
