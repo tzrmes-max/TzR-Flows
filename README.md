@@ -4,6 +4,9 @@ Custom firmware that turns the M-VAVE SMK-37 into a controller for Loopy Pro. By
 
 ![LOOP.Y Flow on an SMK-37 Elite, with Loopy Pro on the iPad](docs/images/loopy-flow-rig.jpg)
 
+> [!NOTE]
+> **Coming next.** The sound engines aren't in LOOP.Y Flow yet: this release is MIDI-only. A whole project of original analog samples is underway for it, and there are many more surprises to come.
+
 ## What it does
 
 - **Clips, in sync with Loopy.** The keyboard talks to Loopy Pro as an APC40 mkII. The 16 pads launch and record clips in Loopy's colours. The screen shows all 40 clips as they play, record or wait to start, with a counter for the bars of the loop.
@@ -11,7 +14,7 @@ Custom firmware that turns the M-VAVE SMK-37 into a controller for Loopy Pro. By
 - **Drum pads.** Hold FADER BANK and the 16 pads become drum pads, each with its own colour and GM note, with velocity and aftertouch.
 - **Drum sequencer.** A built-in step sequencer plays your drum app in time with Loopy's clock, on its own USB port.
 - **Knobs and faders.** Eight knobs and four faders, each in two banks, send CCs for MIDI Learn. KNOB SENS sets how fast the knobs move.
-- **MIDI only.** There's no sound engine. The keyboard sends MIDI over USB, Bluetooth and the TRS jack, and a MIDI monitor shows what goes out.
+- **MIDI only, for now.** There's no sound engine yet. The keyboard sends MIDI over USB, Bluetooth and the TRS jack, and a MIDI monitor shows what goes out.
 
 ## Install
 
@@ -52,7 +55,7 @@ Download the M-VAVE firmware from [m-vave.com/download](https://www.m-vave.com/d
 
 The firmware builds on Ubuntu, or in WSL on Windows, with the JieLi toolchain. `bash tools/loopy-flow-build.sh` makes the packages for the Elite and the Pro (`.fwsc`).
 
-The website, with the installer and the simulator: `sh tools/simulator/build.sh /tmp/sim.html`, then `python3 tools/make_loopy_site.py site --sim /tmp/sim.html`.
+The website, with the installer and the simulator: `sh tools/simulator/build.sh /tmp/sim.html`, then `python3 tools/make_loopy_site.py site --sim /tmp/sim.html`. The site shows the version in `web/RELEASED`, and its simulator must be that version: each new version is tested on the keyboard before it goes on the site.
 
 ## License
 

@@ -36,11 +36,13 @@ for f in $D/sim_wasm.c $ORIGINAL_SOURCES; do
 done
 clang --target=wasm32-unknown-unknown -O2 -nostdinc -isystem $RES -isystem $D/libc/include -c $D/libc/libc.c -o $OUT/libc.o
 wasm-ld --no-entry --strip-all --initial-memory=67108864 --stack-first -z stack-size=1048576 -o $OUT/x0x.wasm $OUT/*.o
-python3 - "$D/page_template.html" "$OUT/x0x.wasm" "$PAGE" <<'PY'
-import base64, sys, pathlib
+python3 - "$D/page_template.html" "$OUT/x0x.wasm" "$PAGE" firmware/src/app/tzr_brand.h <<'PY'
+import base64, re, sys, pathlib
 t = pathlib.Path(sys.argv[1]).read_text()
 w = base64.b64encode(pathlib.Path(sys.argv[2]).read_bytes()).decode()
-assert t.count('"__WASM__"') == 1
+v = re.search(r'#define TZR_VERSION "([^"]+)"', pathlib.Path(sys.argv[4]).read_text()).group(1)
+assert t.count('"__WASM__"') == 1 and t.count("__LF_VERSION__") >= 1
+t = t.replace("__LF_VERSION__", v)                   # the version shown on the page: the firmware's own
 pathlib.Path(sys.argv[3]).write_text(t.replace('"__WASM__"', '"' + w + '"'))
 print(sys.argv[3], len(t) + len(w), "bytes")
 PY

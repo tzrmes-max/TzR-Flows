@@ -7,6 +7,9 @@
                       with the LOOP.Y Flow name, colours and links; its install code is not changed
   try/index.html      the simulator: the firmware's own code compiled to WebAssembly (copied from --sim)
   firmware/           published packages (none yet: the installer takes a local .fwsc file)
+
+  The site shows the version in web/RELEASED, the last one the owner has tested on his keyboard. Build the
+  simulator (--sim) from that version's firmware: a newer version goes on the site only after his OK.
   versions.json       the catalog the installer reads (also inlined into install/)
 
   python3 tools/make_loopy_site.py OUT_DIR [--sim SIM_PAGE.html]
@@ -38,6 +41,12 @@ STYLE = """<style>
   .home.brand b { background: linear-gradient(90deg, #ff6a3d, #ff3cc8 52%, #3cc8ff); -webkit-background-clip: text;
     background-clip: text; color: transparent; }
   .home.brand svg { width: 34px; height: 34px; }
+  .home.brand small { font-size: 13px; font-weight: 600; color: var(--dim); letter-spacing: .03em; }
+  .lf-next { margin: 14px 0 4px; padding: 12px 16px; border-radius: 14px; border: 1px solid transparent;
+    background: linear-gradient(var(--card), var(--card)) padding-box,
+      linear-gradient(90deg, #ff6a3d, #ff3cc8 52%, #3cc8ff) border-box; }
+  .lf-next b { display: block; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; }
+  .lf-next p { margin: 2px 0 0; color: var(--dim); }
   #go, #stockgo { background: linear-gradient(90deg, #ff6a3d, #ff3cc8); color: #fff; border: 0; border-radius: 10px;
     min-height: 44px; padding: 0 22px; font-weight: 700; }
   .workspace-nav, .lf-hide, #sampleprep, #samplesview, #projectsview, .flow-backup-links,
@@ -58,6 +67,17 @@ LEGAL = ('<p class="small lf-legal">LOOP.Y Flow by TzR Flows, a modified version
          'trademarks of their owners; LOOP.Y Flow is not affiliated with them.<br>'
          '<span data-t="license"></span> <a id="repolink" href="' + REPO + '" target="_blank" rel="noopener">'
          'github.com/tzrmes-max/TzR-Flows</a></p>')
+
+NEXT = ("The sound engines aren't in LOOP.Y Flow yet: this release is MIDI-only. A whole project of original analog "
+        "samples is underway for it, and there are many more surprises to come.")
+NOTE = '  <div class="lf-next"><b>Coming next</b><p>' + NEXT + '</p></div>\n'
+
+
+def released():
+    """The version on the site (web/RELEASED). The owner tests each new version on his keyboard before it goes
+    there: change web/RELEASED only after his OK. The simulator on the site is built from that version."""
+    return (SRC / "web" / "RELEASED").read_text(encoding="utf-8").strip()
+
 
 TEXT_EN = {
     "title": "Install LOOP.Y Flow",
@@ -87,7 +107,8 @@ def installer(catalog):
     page = rep(page, "<title>DnBOX · Install and data</title>", "<title>Install LOOP.Y Flow</title>")
     page = rep(page, '<html lang="en">', '<html lang="en" data-theme="dark">')
     page = rep(page, '<link rel="stylesheet" href="../site.css">\n', '<link rel="stylesheet" href="../site.css">\n' + STYLE)
-    page = rep(page, '<a class="home" href="../">DnBOX</a>', f'<a class="home brand" href="../">{FLOWER}<b>LOOP.Y Flow</b></a>')
+    page = rep(page, '<a class="home" href="../">DnBOX</a>', f'<a class="home brand" href="../">{FLOWER}<b>LOOP.Y Flow</b><small>By TzR Flows</small></a>')
+    page = rep(page, '  <p data-t="intro"></p>\n', '  <p data-t="intro"></p>\n' + NOTE)
     page = rep(page, 'href="../manual/" data-t="manual"', f'href="{REPO}#readme" data-t="manual"', 2)
     page = rep(page, 'href="../new/" data-t="whatsnew"', f'href="{REPO}/blob/main/CHANGELOG.md" data-t="whatsnew"', 2)
     page = rep(page, 'href="../history/" data-t="history"', f'href="{REPO}/releases" data-t="history"')
@@ -127,8 +148,13 @@ def main():
     (out / "versions.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
     shutil.copy(SRC / "web" / "site.css", out / "site.css")
     shutil.copytree(SRC / "web" / "assets", out / "assets")
-    shutil.copy(SRC / "web" / "loopy_landing.html", out / "index.html")
+    landing = (SRC / "web" / "loopy_landing.html").read_text(encoding="utf-8")
+    if landing.count("__LF_VERSION__") != 1:
+        raise SystemExit("loopy_landing.html: expected 1 __LF_VERSION__")
+    (out / "index.html").write_text(landing.replace("__LF_VERSION__", released()), encoding="utf-8")
     if a.sim:
+        if f"LOOP.Y Flow</span> {released()} · simulator" not in a.sim.read_text(encoding="utf-8"):
+            raise SystemExit(f"the simulator isn't {released()} (web/RELEASED): build it from that version's firmware")
         shutil.copy(a.sim, out / "try" / "index.html")
     (out / ".nojekyll").write_text("")
     print("site:", ", ".join(sorted(str(p.relative_to(out)) for p in out.rglob("*") if p.is_file())))

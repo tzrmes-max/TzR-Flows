@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.16
+## 1.0.16 (in testing)
 
 - The keyboard's own USB ID, 0x1209/0x3737, for the public release. 1.0.4 to 1.0.15 used 0x0003, a test ID for private use. An iPad shows the keyboard as a new device once: set up Loopy Pro again.
 

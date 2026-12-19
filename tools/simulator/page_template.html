@@ -22,6 +22,13 @@ header a{color:#3cc8ff}
 header p{margin:2px 0 0;color:var(--mute);font-size:13.5px}
 .dev{position:relative;background:linear-gradient(180deg,#34353b 0%,#26272c 9%,#202125 60%,#1a1b1f 100%);border:1px solid #0d0d10;border-radius:22px;padding:14px 12px 16px;display:grid;gap:14px;box-shadow:inset 0 1px 0 #4a4b52,inset 0 -2px 0 #111216,0 18px 40px -18px #000,0 2px 0 #08080a}
 .dev::before{content:"M-VAVE";position:absolute;right:16px;bottom:5px;font:800 9px/1 system-ui,sans-serif;letter-spacing:.22em;color:#55565e}
+.slbl{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13.5px;font-weight:700;letter-spacing:.02em;color:#ecebe6}
+.slbl::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--d,#ff6a3d);box-shadow:0 0 8px var(--d,#ff6a3d)}
+.slbl small{font-weight:500;color:var(--mute);font-size:12px;letter-spacing:0}
+header .by{margin:1px 0 0;font-size:13px;font-weight:700;color:#e9e6df;letter-spacing:.02em}
+.next{margin:0 0 14px;padding:11px 14px;border-radius:14px;border:1px solid transparent;background:linear-gradient(var(--panel),var(--panel)) padding-box,linear-gradient(90deg,#ff6a3d,#ff3cc8 52%,#3cc8ff) border-box}
+.next b{display:block;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.next p{margin:0;color:#D9D6CF;font-size:13.5px}
 .top{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:12px;align-items:center}
 .lcd{position:relative;background:#050506;border-radius:12px;padding:7px;box-shadow:inset 0 0 0 1px #2c2d33,inset 0 2px 6px #000,0 1px 0 #3d3e45}
 .lcd::after{content:"";position:absolute;inset:7px;border-radius:4px;pointer-events:none;background:linear-gradient(155deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.02) 38%,transparent 39%)}
@@ -67,7 +74,7 @@ canvas{display:block;width:100%;height:auto;border-radius:4px;background:#000}
 .pill.on{background:var(--amb);color:#14110A;border-color:var(--amb)}
 .small{color:var(--mute);font-size:13px;margin:0}
 .loopy{margin-top:14px;background:#101218;border:1px solid #2B3040;border-radius:16px;padding:10px 12px 12px}
-.loopy h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.loopy h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px;justify-content:flex-start}
 .loopy h2 small{color:var(--mute);font-weight:500;font-size:12.5px}
 .loopy select{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 8px}
 .lpgrid{display:grid;grid-template-columns:auto repeat(8,minmax(0,1fr));gap:6px 5px;direction:ltr;margin-top:10px;align-items:center}
@@ -98,14 +105,18 @@ canvas{display:block;width:100%;height:auto;border-radius:4px;background:#000}
 <header>
   <svg viewBox="0 0 120 120" role="img" aria-label="LOOP.Y Flow"><circle cx="60.0" cy="39.0" r="22" fill="none" stroke="#ff6a3d" stroke-width="6"/><circle cx="74.8" cy="45.2" r="22" fill="none" stroke="#ffd23c" stroke-width="6"/><circle cx="81.0" cy="60.0" r="22" fill="none" stroke="#7cf04a" stroke-width="6"/><circle cx="74.8" cy="74.8" r="22" fill="none" stroke="#3cf0c8" stroke-width="6"/><circle cx="60.0" cy="81.0" r="22" fill="none" stroke="#3cc8ff" stroke-width="6"/><circle cx="45.2" cy="74.8" r="22" fill="none" stroke="#7a5cff" stroke-width="6"/><circle cx="39.0" cy="60.0" r="22" fill="none" stroke="#ff3cc8" stroke-width="6"/><circle cx="45.2" cy="45.2" r="22" fill="none" stroke="#ff4f6d" stroke-width="6"/><circle cx="60" cy="60" r="6" fill="#fff"/></svg>
   <div>
-    <h1><span class="grad">LOOP.Y Flow</span> 1.0.16 · simulator</h1>
+    <h1><span class="grad">LOOP.Y Flow</span> __LF_VERSION__ · simulator</h1>
+    <p class="by">By TzR Flows</p>
     <p>The firmware's own code runs here in your browser: Loopy mode, the drum machine, the screens and the menus. <a href="../">Back to LOOP.Y Flow</a></p>
   </div>
 </header>
 
+<section class="next" aria-label="Coming next"><b>Coming next</b><p>The sound engines aren't in LOOP.Y Flow yet: this release is MIDI-only. A whole project of original analog samples is underway for it, and there are many more surprises to come.</p></section>
+
 <section class="dev" aria-label="The keyboard">
   <div class="top">
-    <div class="lcd"><canvas id="lcd" width="240" height="240" aria-label="The keyboard's screen"></canvas></div>
+    <div class="scr"><div class="slbl">SMK-37 screen</div>
+    <div class="lcd"><canvas id="lcd" width="240" height="240" aria-label="The keyboard's screen"></canvas></div></div>
     <div class="side" id="side"></div>
   </div>
   <div class="knobs" id="knobs"></div>
@@ -119,7 +130,7 @@ canvas{display:block;width:100%;height:auto;border-radius:4px;background:#000}
 </section>
 
 <section class="loopy" aria-label="Loopy, simulated">
-  <h2><span>Loopy Pro <small>(simulated, in place of the iPad)</small></span></h2>
+  <h2 class="slbl" style="--d:#3cc8ff">Loopy Pro on your iOS device <small>simulated here</small></h2>
   <div class="row">
     <button class="pill" id="lpPlay">▶ Play</button>
     <select id="lpBpm" dir="ltr" aria-label="Loopy's tempo"></select>
