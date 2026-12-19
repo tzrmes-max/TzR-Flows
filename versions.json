@@ -4,10 +4,10 @@
   "latest": null,
   "versions": [
     {
-      "version": "1.0.17",
-      "label": "test version, not released yet",
+      "version": "1.0.17 STABLE \u00b7 SMK-37 Elite",
+      "label": "the official version, MIDI only",
       "status": "dev-checked",
-      "source_commit": "2d7ed47ccfcfe6656dea505ba75d58fe4289ac02",
+      "source_commit": "7a0206142405f1de8c7b7afa020f57c25ae09511",
       "firmware_tree_sha": "bcce119113b571175df1b5fb5f745422d9a57de8",
       "qa_pass": true,
       "source_licenses_approved": true,
@@ -18,7 +18,18 @@
           "sha256": "319863b2d4cbf50b6272c219d427869971165e346667895b85d1da4f04a2cd5f",
           "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
           "pkg": "https://tzrmes-max.github.io/TzR-Flows/firmware/LOOP.Y-Flow-1.0.17-SMK37-Elite-midi-only.fwsc"
-        },
+        }
+      }
+    },
+    {
+      "version": "1.0.17 STABLE \u00b7 SMK-37 Pro",
+      "label": "the official version, MIDI only (not tried on a Pro yet)",
+      "status": "dev-checked",
+      "source_commit": "7a0206142405f1de8c7b7afa020f57c25ae09511",
+      "firmware_tree_sha": "bcce119113b571175df1b5fb5f745422d9a57de8",
+      "qa_pass": true,
+      "source_licenses_approved": true,
+      "models": {
         "pro": {
           "product": "SMK-37 Pro_900",
           "size": 651730,
@@ -29,10 +40,10 @@
       }
     },
     {
-      "version": "1.0.17 screen",
-      "label": "ALPHA, experimental: the screen version, for testing only",
+      "version": "1.0.17 ALPHA \u00b7 SMK-37 Elite \u00b7 screen",
+      "label": "experimental: the screen version, for testing only",
       "status": "dev-checked",
-      "source_commit": "2d7ed47ccfcfe6656dea505ba75d58fe4289ac02",
+      "source_commit": "7a0206142405f1de8c7b7afa020f57c25ae09511",
       "firmware_tree_sha": "bcce119113b571175df1b5fb5f745422d9a57de8",
       "qa_pass": true,
       "source_licenses_approved": true,
