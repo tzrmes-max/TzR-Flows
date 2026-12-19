@@ -41,7 +41,9 @@ STYLE = """<style>
   .home.brand b { background: linear-gradient(90deg, #ff6a3d, #ff3cc8 52%, #3cc8ff); -webkit-background-clip: text;
     background-clip: text; color: transparent; }
   .home.brand svg { width: 34px; height: 34px; }
-  .home.brand small { font-size: 13px; font-weight: 600; color: var(--dim); letter-spacing: .03em; }
+  .home.brand small { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600;
+    color: var(--dim); letter-spacing: .03em; }
+  .home.brand small img { width: 24px; height: 24px; border-radius: 50%; }
   .lf-next { margin: 14px 0 4px; padding: 12px 16px; border-radius: 14px; border: 1px solid transparent;
     background: linear-gradient(var(--card), var(--card)) padding-box,
       linear-gradient(90deg, #ff6a3d, #ff3cc8 52%, #3cc8ff) border-box; }
@@ -107,7 +109,7 @@ def installer(catalog):
     page = rep(page, "<title>DnBOX · Install and data</title>", "<title>Install LOOP.Y Flow</title>")
     page = rep(page, '<html lang="en">', '<html lang="en" data-theme="dark">')
     page = rep(page, '<link rel="stylesheet" href="../site.css">\n', '<link rel="stylesheet" href="../site.css">\n' + STYLE)
-    page = rep(page, '<a class="home" href="../">DnBOX</a>', f'<a class="home brand" href="../">{FLOWER}<b>LOOP.Y Flow</b><small>By TzR Flows</small></a>')
+    page = rep(page, '<a class="home" href="../">DnBOX</a>', f'<a class="home brand" href="../">{FLOWER}<b>LOOP.Y Flow</b><small><img src="../assets/tzr-flows-128.png" alt="" width="24" height="24">By TzR Flows</small></a>')
     page = rep(page, '  <p data-t="intro"></p>\n', '  <p data-t="intro"></p>\n' + NOTE)
     page = rep(page, 'href="../manual/" data-t="manual"', f'href="{REPO}#readme" data-t="manual"', 2)
     page = rep(page, 'href="../new/" data-t="whatsnew"', f'href="{REPO}/blob/main/CHANGELOG.md" data-t="whatsnew"', 2)
