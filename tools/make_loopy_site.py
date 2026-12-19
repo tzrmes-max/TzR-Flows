@@ -114,7 +114,10 @@ def rep(page, old, new, count=1):
 
 
 PKG = re.compile(r"LOOP\.Y-Flow-(\d+\.\d+\.\d+)-SMK37-(Elite|Pro)-(midi-only|screen)\.fwsc")
-ALPHA = "ALPHA, experimental: the screen version, for testing only"
+# One entry for each package, named for its keyboard: the MIDI-only package is the official version (STABLE), the
+# screen version is experimental (ALPHA)
+NAMES = {"midi-only": ("{v} STABLE · SMK-37 {m}", "the official version, MIDI only"),
+         "screen": ("{v} ALPHA · SMK-37 {m} · screen", "experimental: the screen version, for testing only")}
 
 
 def package_info(path):
@@ -136,13 +139,17 @@ def published(fw_dir, out, info=package_info):
                                       check=True).stdout.strip()
     commit, tree = rev("HEAD"), rev("HEAD:firmware")
     versions, approvals = {}, {}
-    for f in sorted(fw_dir.glob("*.fwsc")):
+    order = lambda f: (lambda m: (tuple(-int(x) for x in m.group(1).split(".")), m.group(3) == "screen",
+                                  m.group(2) == "Pro"))(PKG.fullmatch(f.name) or PKG.fullmatch("LOOP.Y-Flow-0.0.0-SMK37-Pro-screen.fwsc"))
+    for f in sorted(fw_dir.glob("*.fwsc"), key=order):    # newest first; Elite, then Pro; STABLE, then ALPHA
         m = PKG.fullmatch(f.name)
         if not m:
             raise SystemExit(f"{f.name}: not a LOOP.Y Flow package name")
         ver, model, variant = m.group(1), m.group(2).lower(), m.group(3)
-        key = ver if variant == "midi-only" else ver + " screen"
-        label = ALPHA if variant == "screen" else "" if ver == released() else "test version, not released yet"
+        name, label = NAMES[variant]
+        key = name.format(v=ver, m=m.group(2))
+        if model == "pro" and variant == "midi-only":
+            label += " (not tried on a Pro yet)"
         p = dict(info(f), pkg=f"{PAGES}/firmware/{f.name}")
         if not re.fullmatch(r"SMK-37 (Elite|Pro)_900\d*", p["product"]):
             raise SystemExit(f"{f.name}: product {p['product']!r} is not an SMK-37 Elite or Pro package")
@@ -190,9 +197,22 @@ def installer(catalog, approvals=None):
     if approvals:                                       # the packages the owner published (--firmware)
         page = rep(page, "const NIGHTLY_PUBLISHER_APPROVALS = Object.freeze({});",
                    "const NIGHTLY_PUBLISHER_APPROVALS = Object.freeze(" + json.dumps(approvals, separators=(",", ":")) + ");")
-    # the regular version is the one chosen at first, never the screen version (ALPHA)
+    # the list keeps the catalog's order (one entry for each keyboard: Elite, then Pro), and the first STABLE entry
+    # is chosen at first, never the screen version (ALPHA)
+    page = rep(page, "    .sort((a, b) => String(b.version).localeCompare(String(a.version), undefined, { numeric: true }));",
+               "    ;")
     page = rep(page, "      ? catalogLive.latest : list[0].version);",
                "      ? catalogLive.latest : (list.find((v) => !/screen/.test(v.version)) || list[0]).version);")
+    # the keyboard that answers Connect picks the same kind of entry (STABLE or ALPHA) for its own model
+    page = rep(page, "  if (!avail.includes(want)) want = avail[0];\n  if (want) {",
+               "  if (!avail.includes(want)) {\n"
+               "    const kind = / ALPHA /.test(ver.version) ? \" ALPHA \" : \" STABLE \";\n"
+               "    const alt = versions().find((v) => availableModels(v).includes(want) && v.version.includes(kind));\n"
+               "    if (alt) { $(\"version\").value = alt.version; chosenModel = want; refreshModelUi(); refreshNightly();"
+               " loadSelectedPackage(); return; }\n"
+               "    want = avail[0];\n"
+               "  }\n"
+               "  if (want) {")
     return page
 
 
