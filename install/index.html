@@ -119,6 +119,30 @@
   /* LOOP.Y Flow's published packages already carry the Bluetooth controller (tools/add_ctl.py): no separate ctl.img */
   #ble { display: none !important; }
 </style>
+<style>
+  #bar { height: 12px; border: 0; border-radius: 99px; overflow: hidden; background: #272734; -webkit-appearance: none;
+    appearance: none; }
+  #bar::-webkit-progress-bar { background: #272734; border-radius: 99px; }
+  #bar::-webkit-progress-value { background: linear-gradient(90deg, #ff6a3d, #ff3cc8 52%, #3cc8ff); border-radius: 99px;
+    transition: width .25s; }
+  #bar::-moz-progress-bar { background: linear-gradient(90deg, #ff6a3d, #ff3cc8 52%, #3cc8ff); border-radius: 99px; }
+  .lf-prog { margin: 10px 0 2px; }
+  .lf-prog-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .lf-prog-top b { font-size: 17px; }
+  #lf-pct { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .lf-prog-sub { margin: 0; color: var(--dim); font-size: 14.5px; }
+  .lf-prog.done b, .lf-prog.done #lf-pct { color: var(--ok); }
+  .lf-prog.stopped b, .lf-prog.stopped #lf-pct { color: var(--err); }
+  .lf-stuck { margin: 12px 0; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--busy);
+    background: #2a1f0e; }
+  .lf-stuck.stopped { border-color: var(--err); background: #2b1015; }
+  #lf-stuck-head { display: block; color: var(--busy); margin-bottom: 4px; }
+  .lf-stuck.stopped #lf-stuck-head { color: var(--err); }
+  .lf-stuck p { margin: 6px 0 0; }
+  .lf-ifstuck { margin: 12px 0; }
+  .lf-ifstuck ul { margin: 6px 0 0; padding-inline-start: 20px; }
+  .lf-ifstuck li { margin: 6px 0; }
+</style>
 </head>
 <body>
 <main>
@@ -203,9 +227,26 @@
 
     <p><button id="go" disabled data-t="install">Install</button></p>
     <progress id="bar" max="100" value="0" aria-label="Firmware transfer progress" data-aria="transfer"></progress>
+    <div class="lf-prog" id="lf-prog" hidden>
+      <div class="lf-prog-top"><b id="lf-phase"></b><span id="lf-pct"></span></div>
+      <p class="lf-prog-sub" id="lf-sub"></p>
+    </div>
+    <div class="lf-stuck" id="lf-stuck" role="alert" hidden><b id="lf-stuck-head"></b><span id="lf-stuck-text"></span>
+      <p class="small">Still stuck? Hold <b>OCT−</b> and <b>OCT+</b> together for 5 seconds: the keyboard goes into update mode. Then press Install again, or <a href="../flasher/">install with M-Flasher</a>.</p></div>
     <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
     <p id="flow-result" class="flow-state" role="status" aria-live="polite"></p>
     <p class="small" data-t="flowResultHelp"></p>
+    <details class="lf-ifstuck"><summary>If the install stops or gets stuck</summary><ul>
+      <li><b>While it checks the keyboard</b>, nothing is written yet. Unplug the USB cable, plug it back in, and press
+        Install again.</li>
+      <li><b>While it writes</b>, the keyboard stays in update mode until a whole firmware is in. Unplug the cable,
+        plug it back in, and press Install again: the write starts over.</li>
+      <li><b>If the browser closed or crashed</b>, open this page again, connect, and press Install. It finishes the
+        install.</li>
+      <li><b>If the keyboard doesn't start</b>, hold OCT− and OCT+ together for 5 seconds to reach update mode, then
+        install again.</li>
+      <li><b>Rather use an app?</b> <a href="../flasher/">Install with M-Flasher</a>, on Windows, macOS or Linux.</li>
+    </ul></details>
     <details><summary data-t="techlog">Technical log</summary><pre id="log"></pre></details>
   </section>
 
@@ -4194,7 +4235,8 @@ const sayK = (k, arg = "") => {
     localKey = k; localArg = arg;
     if ($("localstatus")) { $("localstatus").textContent = t(k) + arg; $("localstatus").classList.toggle("inline-error", ["stockloadfail", "stockbad", "model"].includes(k)); }
   }
-  lastKey = k; lastArg = arg; $("status").textContent = t(k) + arg; };
+  lastKey = k; lastArg = arg; $("status").textContent = t(k) + arg;
+  try { window.dispatchEvent(new CustomEvent("lf-say", { detail: { k, arg } })); } catch (e) {} };
 const say = (txt) => { lastKey = null; $("status").textContent = txt; };
 const log = (txt) => { $("log").textContent += txt + "\n"; };
 
@@ -4862,6 +4904,7 @@ async function run(img, product, opts = {}) {
   $("ctlclear").disabled = true;
   $("go").disabled = $("stockgo").disabled = true;
   $("bar").value = 0; // A retry must not inherit a previous installation's 100%.
+  try { window.dispatchEvent(new CustomEvent("lf-install", { detail: { on: true } })); } catch (e) {}
   const foreign = !!opts.foreign;   // stock / other custom: identity text after reboot may differ
   let access;
   try { access = await midiAccess(); }
@@ -4869,6 +4912,7 @@ async function run(img, product, opts = {}) {
     writing = false;
     renderConnectionAction(); refreshJourney();
     sayK(e.code || "denied");
+    try { window.dispatchEvent(new CustomEvent("lf-install", { detail: { on: false, outcome: "incomplete" } })); } catch (e) {}
     $("go").disabled = ctlNeedsResolution || !hasVerifiedNightlySelection(currentVersion(), currentVersion()?.models?.[chosenModel]);
     $("stockgo").disabled = !stock || !$("stockconfirm").checked;
     $("ctlclear").disabled = !ctl && !ctlNeedsResolution;
@@ -4883,6 +4927,7 @@ async function run(img, product, opts = {}) {
     const up = new Updater(access, log);
     const total = 74 + 1167;
     const step = (k, a) => {
+      try { window.dispatchEvent(new CustomEvent("lf-step", { detail: { k, a } })); } catch (e) {}
       log(`${k} ${a ?? ""}`);
       if (k === "start") sayK("start");
       if (k === "verify") { sayK("verify"); $("bar").value = (a / total) * 100; }
@@ -4916,7 +4961,7 @@ async function run(img, product, opts = {}) {
         step, sameKeyboard, beforeFirmwareWrite: selectionValid,
         confirmModel: foreign ? null : (id, p) => confirmNightlyModel(id.model, p),
         say: (k, a) => { if (k === "slotsave") sayK("slotsave", a + t("slotsave2")); else sayK(k); log(`${k} ${a ?? ""}`); },
-        progress: (f) => { $("bar").value = Math.min(100, f * 100); },
+        progress: (f) => { $("bar").value = Math.min(100, f * 100); try { window.dispatchEvent(new CustomEvent("lf-step", { detail: { k: "slots", a: f } })); } catch (e) {} },
         save: async (file, name) => {
           await verifyDownloadedSlotBackup(file, name);
           log(t("slotsaved") + name);
@@ -4947,6 +4992,7 @@ async function run(img, product, opts = {}) {
     flowOutcome = "incomplete";
   }
   writing = false;
+  try { window.dispatchEvent(new CustomEvent("lf-install", { detail: { on: false, outcome: flowOutcome } })); } catch (e) {}
   renderConnectionAction(); refreshJourney();
   $("go").disabled = ctlNeedsResolution || !hasVerifiedNightlySelection(currentVersion(), currentVersion()?.models?.[chosenModel]);
   $("stockgo").disabled = !stock || !$("stockconfirm").checked;
@@ -5163,6 +5209,115 @@ $("bootread").addEventListener("click", () => {
 })();
 // Six-stage projection: show the starting stage before any connection.
 refreshJourney();
+</script>
+<script>
+// LOOP.Y Flow: the install's progress, and what to do when nothing moves (tools/make_loopy_site.py)
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const box = $("lf-prog"), bar = $("bar"), stuck = $("lf-stuck");
+  const PHASE = {
+    ready: ["Getting ready", "Keep the USB cable in until it says Done."],
+    start: ["Starting", "Keep the USB cable in until it says Done."],
+    verify: ["Checking the keyboard", "Nothing is written yet."],
+    loader: ["Restarting in update mode", "The keyboard restarts: its screen may go dark for a moment."],
+    write: ["Writing the firmware", "Keep the USB cable in."],
+    reboot: ["Restarting with the new firmware", "Almost there."],
+    slots: ["Saving and restoring samples", "Keep the USB cable in."],
+  };
+  // how long each phase may go without news before the help shows (seconds), and what to do then
+  const QUIET = { ready: 45, start: 15, verify: 8, loader: 25, write: 8, reboot: 25, slots: 12 };
+  const AGAIN = "Unplug the USB cable, plug it back in, and press Install again.";
+  const again = "unplug the USB cable, plug it back in, and press Install again.";
+  const HELP = {
+    ready: "If the browser asked for MIDI access, allow it. Nothing is written yet. " + AGAIN,
+    start: "Nothing is written yet. " + AGAIN,
+    verify: "Nothing is written yet. " + AGAIN,
+    loader: "The keyboard is switching to update mode, and the installer waits for it up to half a minute. If it " +
+      "doesn't come, " + again + " The install goes on from there.",
+    write: "Keep the cable in for now: the installer waits up to 3 minutes. If nothing moves for a minute, " + again +
+      " The keyboard stays in update mode, and the write starts over.",
+    reboot: "The firmware is written. If the keyboard doesn't come back within a minute, switch it off and on again.",
+    slots: "Keep the cable in for now. If nothing moves for a minute, " + again,
+  };
+  const STOPPED = {
+    ready: "Nothing was written. " + AGAIN, start: "Nothing was written. " + AGAIN,
+    verify: "Nothing was written. " + AGAIN,
+    loader: AGAIN + " If the keyboard is in update mode, the install goes on from there.",
+    write: "The keyboard stays in update mode until a whole firmware is in. " + AGAIN + " The write starts over.",
+    reboot: "The firmware is written. Switch the keyboard off and on, then connect again.",
+    slots: AGAIN,
+  };
+  let on = false, phase = "ready", since = 0, news = 0, waitUser = false, samples = [];
+  const secs = (ms) => Math.max(0, Math.round(ms / 1000));
+  function show(kind) {
+    box.hidden = false;
+    box.className = "lf-prog" + (kind ? " " + kind : "");
+  }
+  function help(head, text, stopped) {
+    stuck.hidden = false;
+    stuck.className = "lf-stuck" + (stopped ? " stopped" : "");
+    $("lf-stuck-head").textContent = head;
+    $("lf-stuck-text").textContent = text;
+  }
+  function left() {                                // the time left, from the last 4 seconds of the write
+    const now = Date.now(), v = +bar.value;
+    samples.push([now, v]);
+    while (samples.length > 2 && now - samples[0][0] > 4000) samples.shift();
+    const [t0, v0] = samples[0];
+    if (now - t0 < 1500 || v <= v0) return "";
+    const s = (100 - v) / ((v - v0) / ((now - t0) / 1000));
+    return s < 5 ? "a few seconds left" : "about " + (s < 20 ? Math.round(s) : Math.round(s / 5) * 5) + " s left";
+  }
+  function tick() {
+    if (!on) return;
+    const now = Date.now(), pct = Math.round(+bar.value || 0), p = PHASE[phase] || PHASE.ready;
+    $("lf-phase").textContent = p[0];
+    $("lf-pct").textContent = pct + "%";
+    let sub = p[1];
+    if (phase === "write") { const l = left(); if (l) sub = l + " · " + sub; }
+    if (phase === "loader" || phase === "reboot") sub = secs(now - since) + " s · " + sub;
+    $("lf-sub").textContent = sub;
+    const quiet = now - news;
+    if (!waitUser && quiet > (QUIET[phase] || 15) * 1000) {
+      help(phase === "loader" || phase === "reboot" ? "The keyboard hasn't come back yet (" + secs(now - since) + " s)"
+        : "No answer from the keyboard for " + secs(quiet) + " s", HELP[phase] || HELP.start);
+    } else stuck.hidden = true;
+  }
+  addEventListener("lf-install", (e) => {
+    const d = e.detail || {};
+    if (d.on) {
+      on = true; phase = "ready"; since = news = Date.now(); waitUser = false; samples = [];
+      show(""); stuck.hidden = true; tick();
+      return;
+    }
+    on = false;
+    if (d.outcome === "complete") {
+      show("done");
+      $("lf-phase").textContent = "Done"; $("lf-pct").textContent = "100%";
+      $("lf-sub").textContent = "LOOP.Y Flow is installed. You can unplug the keyboard.";
+      stuck.hidden = true;
+    } else {
+      show("stopped");
+      $("lf-phase").textContent = "Stopped"; $("lf-pct").textContent = Math.round(+bar.value || 0) + "%";
+      $("lf-sub").textContent = "The installer's message, below, says why.";
+      help("What to do now", STOPPED[phase] || STOPPED.start, true);
+    }
+  });
+  addEventListener("lf-step", (e) => {
+    const k = (e.detail || {}).k;
+    if (!on || !PHASE[k] && k !== "done") return;
+    if (k !== phase && k !== "done") { phase = k; since = Date.now(); samples = []; }
+    news = Date.now(); waitUser = false;
+    tick();
+  });
+  addEventListener("lf-say", (e) => {             // a question to the user, or news: no stuck help meanwhile
+    const k = (e.detail || {}).k;
+    if (!on || PHASE[k] || k === "done") return;
+    news = Date.now();
+    waitUser = /backup|slotsave|confirm|choose/i.test(k);
+  });
+  setInterval(tick, 250);
+})();
 </script>
 </body>
 </html>
