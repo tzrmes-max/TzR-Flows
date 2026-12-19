@@ -4,19 +4,21 @@
 
   index.html          the landing page: what LOOP.Y Flow is, the installer, the simulator, Loopy Pro setup
   install/index.html  the web installer (Web MIDI, Chrome or Edge): DnBOX's installer (web/x0x_installer.html)
-                      with the LOOP.Y Flow name, colours and links; its install code is not changed
+                      with the LOOP.Y Flow name, colours and links; its install code is not changed: it only tells
+                      the progress panel (PROGRESS_JS) what happens, with events
   try/index.html      the simulator: the firmware's own code compiled to WebAssembly (copied from --sim)
   tzr/index.html      TzR Flows: its logo, YouTube and Facebook (web/tzr_flows.html)
   firmware/           the published packages (--firmware DIR: the .fwsc files the owner built; the gh-pages branch's
                       firmware/ folder keeps them). The installer lists each one, ready to install: a version newer
                       than web/RELEASED says it is a test version, and the screen version always says ALPHA
   screen/index.html   the screen version's viewer (web/loopy_screen.html), ALPHA, not linked from the pages yet
+  flasher/index.html  installing with M-Flasher, the desktop app (web/flasher.html)
 
   The site shows the version in web/RELEASED, the last one the owner has tested on his keyboard. Build the
   simulator (--sim) from that version's firmware: a newer version goes on the site only after his OK.
   versions.json       the catalog the installer reads (also inlined into install/)
 
-  python3 tools/make_loopy_site.py OUT_DIR [--sim SIM_PAGE.html]
+  python3 tools/make_loopy_site.py OUT_DIR [--sim SIM_PAGE.html] [--firmware DIR [--source-commit REV]]
 """
 import argparse
 import hashlib
@@ -84,6 +86,168 @@ NEXT = ("The sound engines aren't in LOOP.Y Flow yet: this release is MIDI-only.
 NOTE = '  <div class="lf-next"><b>Coming next</b><p>' + NEXT + '</p></div>\n'
 
 
+# The install's progress: the phase, the percentage and the time left, and what to do when nothing moves. It hears the
+# installer through events (lf-install, lf-step, lf-say: installer() adds them) and changes nothing in it.
+PROGRESS_STYLE = """<style>
+  #bar { height: 12px; border: 0; border-radius: 99px; overflow: hidden; background: #272734; -webkit-appearance: none;
+    appearance: none; }
+  #bar::-webkit-progress-bar { background: #272734; border-radius: 99px; }
+  #bar::-webkit-progress-value { background: linear-gradient(90deg, #ff6a3d, #ff3cc8 52%, #3cc8ff); border-radius: 99px;
+    transition: width .25s; }
+  #bar::-moz-progress-bar { background: linear-gradient(90deg, #ff6a3d, #ff3cc8 52%, #3cc8ff); border-radius: 99px; }
+  .lf-prog { margin: 10px 0 2px; }
+  .lf-prog-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .lf-prog-top b { font-size: 17px; }
+  #lf-pct { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .lf-prog-sub { margin: 0; color: var(--dim); font-size: 14.5px; }
+  .lf-prog.done b, .lf-prog.done #lf-pct { color: var(--ok); }
+  .lf-prog.stopped b, .lf-prog.stopped #lf-pct { color: var(--err); }
+  .lf-stuck { margin: 12px 0; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--busy);
+    background: #2a1f0e; }
+  .lf-stuck.stopped { border-color: var(--err); background: #2b1015; }
+  #lf-stuck-head { display: block; color: var(--busy); margin-bottom: 4px; }
+  .lf-stuck.stopped #lf-stuck-head { color: var(--err); }
+  .lf-stuck p { margin: 6px 0 0; }
+  .lf-ifstuck { margin: 12px 0; }
+  .lf-ifstuck ul { margin: 6px 0 0; padding-inline-start: 20px; }
+  .lf-ifstuck li { margin: 6px 0; }
+</style>
+"""
+
+HELP_ALWAYS = ('Still stuck? Hold <b>OCT−</b> and <b>OCT+</b> together for 5 seconds: the keyboard goes into update '
+               'mode. Then press Install again, or <a href="../flasher/">install with M-Flasher</a>.')
+PROGRESS_HTML = """    <div class="lf-prog" id="lf-prog" hidden>
+      <div class="lf-prog-top"><b id="lf-phase"></b><span id="lf-pct"></span></div>
+      <p class="lf-prog-sub" id="lf-sub"></p>
+    </div>
+    <div class="lf-stuck" id="lf-stuck" role="alert" hidden><b id="lf-stuck-head"></b><span id="lf-stuck-text"></span>
+      <p class="small">""" + HELP_ALWAYS + """</p></div>
+"""
+IFSTUCK_HTML = """    <details class="lf-ifstuck"><summary>If the install stops or gets stuck</summary><ul>
+      <li><b>While it checks the keyboard</b>, nothing is written yet. Unplug the USB cable, plug it back in, and press
+        Install again.</li>
+      <li><b>While it writes</b>, the keyboard stays in update mode until a whole firmware is in. Unplug the cable,
+        plug it back in, and press Install again: the write starts over.</li>
+      <li><b>If the browser closed or crashed</b>, open this page again, connect, and press Install. It finishes the
+        install.</li>
+      <li><b>If the keyboard doesn't start</b>, hold OCT− and OCT+ together for 5 seconds to reach update mode, then
+        install again.</li>
+      <li><b>Rather use an app?</b> <a href="../flasher/">Install with M-Flasher</a>, on Windows, macOS or Linux.</li>
+    </ul></details>
+"""
+
+PROGRESS_JS = r"""<script>
+// LOOP.Y Flow: the install's progress, and what to do when nothing moves (tools/make_loopy_site.py)
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const box = $("lf-prog"), bar = $("bar"), stuck = $("lf-stuck");
+  const PHASE = {
+    ready: ["Getting ready", "Keep the USB cable in until it says Done."],
+    start: ["Starting", "Keep the USB cable in until it says Done."],
+    verify: ["Checking the keyboard", "Nothing is written yet."],
+    loader: ["Restarting in update mode", "The keyboard restarts: its screen may go dark for a moment."],
+    write: ["Writing the firmware", "Keep the USB cable in."],
+    reboot: ["Restarting with the new firmware", "Almost there."],
+    slots: ["Saving and restoring samples", "Keep the USB cable in."],
+  };
+  // how long each phase may go without news before the help shows (seconds), and what to do then
+  const QUIET = { ready: 45, start: 15, verify: 8, loader: 25, write: 8, reboot: 25, slots: 12 };
+  const AGAIN = "Unplug the USB cable, plug it back in, and press Install again.";
+  const again = "unplug the USB cable, plug it back in, and press Install again.";
+  const HELP = {
+    ready: "If the browser asked for MIDI access, allow it. Nothing is written yet. " + AGAIN,
+    start: "Nothing is written yet. " + AGAIN,
+    verify: "Nothing is written yet. " + AGAIN,
+    loader: "The keyboard is switching to update mode, and the installer waits for it up to half a minute. If it " +
+      "doesn't come, " + again + " The install goes on from there.",
+    write: "Keep the cable in for now: the installer waits up to 3 minutes. If nothing moves for a minute, " + again +
+      " The keyboard stays in update mode, and the write starts over.",
+    reboot: "The firmware is written. If the keyboard doesn't come back within a minute, switch it off and on again.",
+    slots: "Keep the cable in for now. If nothing moves for a minute, " + again,
+  };
+  const STOPPED = {
+    ready: "Nothing was written. " + AGAIN, start: "Nothing was written. " + AGAIN,
+    verify: "Nothing was written. " + AGAIN,
+    loader: AGAIN + " If the keyboard is in update mode, the install goes on from there.",
+    write: "The keyboard stays in update mode until a whole firmware is in. " + AGAIN + " The write starts over.",
+    reboot: "The firmware is written. Switch the keyboard off and on, then connect again.",
+    slots: AGAIN,
+  };
+  let on = false, phase = "ready", since = 0, news = 0, waitUser = false, samples = [];
+  const secs = (ms) => Math.max(0, Math.round(ms / 1000));
+  function show(kind) {
+    box.hidden = false;
+    box.className = "lf-prog" + (kind ? " " + kind : "");
+  }
+  function help(head, text, stopped) {
+    stuck.hidden = false;
+    stuck.className = "lf-stuck" + (stopped ? " stopped" : "");
+    $("lf-stuck-head").textContent = head;
+    $("lf-stuck-text").textContent = text;
+  }
+  function left() {                                // the time left, from the last 4 seconds of the write
+    const now = Date.now(), v = +bar.value;
+    samples.push([now, v]);
+    while (samples.length > 2 && now - samples[0][0] > 4000) samples.shift();
+    const [t0, v0] = samples[0];
+    if (now - t0 < 1500 || v <= v0) return "";
+    const s = (100 - v) / ((v - v0) / ((now - t0) / 1000));
+    return s < 5 ? "a few seconds left" : "about " + (s < 20 ? Math.round(s) : Math.round(s / 5) * 5) + " s left";
+  }
+  function tick() {
+    if (!on) return;
+    const now = Date.now(), pct = Math.round(+bar.value || 0), p = PHASE[phase] || PHASE.ready;
+    $("lf-phase").textContent = p[0];
+    $("lf-pct").textContent = pct + "%";
+    let sub = p[1];
+    if (phase === "write") { const l = left(); if (l) sub = l + " · " + sub; }
+    if (phase === "loader" || phase === "reboot") sub = secs(now - since) + " s · " + sub;
+    $("lf-sub").textContent = sub;
+    const quiet = now - news;
+    if (!waitUser && quiet > (QUIET[phase] || 15) * 1000) {
+      help(phase === "loader" || phase === "reboot" ? "The keyboard hasn't come back yet (" + secs(now - since) + " s)"
+        : "No answer from the keyboard for " + secs(quiet) + " s", HELP[phase] || HELP.start);
+    } else stuck.hidden = true;
+  }
+  addEventListener("lf-install", (e) => {
+    const d = e.detail || {};
+    if (d.on) {
+      on = true; phase = "ready"; since = news = Date.now(); waitUser = false; samples = [];
+      show(""); stuck.hidden = true; tick();
+      return;
+    }
+    on = false;
+    if (d.outcome === "complete") {
+      show("done");
+      $("lf-phase").textContent = "Done"; $("lf-pct").textContent = "100%";
+      $("lf-sub").textContent = "LOOP.Y Flow is installed. You can unplug the keyboard.";
+      stuck.hidden = true;
+    } else {
+      show("stopped");
+      $("lf-phase").textContent = "Stopped"; $("lf-pct").textContent = Math.round(+bar.value || 0) + "%";
+      $("lf-sub").textContent = "The installer's message, below, says why.";
+      help("What to do now", STOPPED[phase] || STOPPED.start, true);
+    }
+  });
+  addEventListener("lf-step", (e) => {
+    const k = (e.detail || {}).k;
+    if (!on || !PHASE[k] && k !== "done") return;
+    if (k !== phase && k !== "done") { phase = k; since = Date.now(); samples = []; }
+    news = Date.now(); waitUser = false;
+    tick();
+  });
+  addEventListener("lf-say", (e) => {             // a question to the user, or news: no stuck help meanwhile
+    const k = (e.detail || {}).k;
+    if (!on || PHASE[k] || k === "done") return;
+    news = Date.now();
+    waitUser = /backup|slotsave|confirm|choose/i.test(k);
+  });
+  setInterval(tick, 250);
+})();
+</script>
+"""
+
+
 def released():
     """The version on the site (web/RELEASED). The owner tests each new version on his keyboard before it goes
     there: change web/RELEASED only after his OK. The simulator on the site is built from that version."""
@@ -138,11 +302,11 @@ def package_info(path):
             "controller_sha256": hashlib.sha256(ctl).hexdigest()}
 
 
-def published(fw_dir, out, info=package_info):
+def published(fw_dir, out, info=package_info, source="HEAD"):
     """The catalog's versions and the installer's approval records for the packages in fw_dir, copied to firmware/"""
     rev = lambda spec: subprocess.run(["git", "-C", str(SRC), "rev-parse", spec], capture_output=True, text=True,
                                       check=True).stdout.strip()
-    commit, tree = rev("HEAD"), rev("HEAD:firmware")
+    commit, tree = rev(source), rev(f"{source}:firmware")      # the source the packages were built from
     versions, approvals = {}, {}
     order = lambda f: (lambda m: (tuple(-x for x in vkey(m.group(1))), m.group(3) == "screen",
                                   m.group(2) == "Pro"))(PKG.fullmatch(f.name) or PKG.fullmatch("LOOP.Y-Flow-0.0.0-SMK37-Pro-screen.fwsc"))
@@ -172,11 +336,35 @@ def published(fw_dir, out, info=package_info):
     return list(versions.values()), approvals
 
 
+def progress_hooks(page):
+    """The installer tells the progress panel (PROGRESS_JS) when an install starts and ends, each step and each
+    message, with events. Each one stands alone and never throws, so the install goes on as before, whatever the
+    panel does (and DnBOX's tests, which run single functions of the page, still run them)."""
+    ev = lambda n, d: f'try {{ window.dispatchEvent(new CustomEvent("lf-{n}", {{ detail: {d} }})); }} catch (e) {{}}'
+    page = rep(page, '  $("bar").value = 0; // A retry must not inherit a previous installation\'s 100%.\n',
+               '  $("bar").value = 0; // A retry must not inherit a previous installation\'s 100%.\n'
+               '  ' + ev("install", "{ on: true }") + '\n')
+    page = rep(page, '    writing = false;\n    renderConnectionAction(); refreshJourney();\n    sayK(e.code || "denied");',
+               '    writing = false;\n    renderConnectionAction(); refreshJourney();\n    sayK(e.code || "denied");\n'
+               '    ' + ev("install", '{ on: false, outcome: "incomplete" }'))
+    page = rep(page, '  writing = false;\n  renderConnectionAction(); refreshJourney();\n  $("go").disabled',
+               '  writing = false;\n  ' + ev("install", "{ on: false, outcome: flowOutcome }") +
+               '\n  renderConnectionAction(); refreshJourney();\n  $("go").disabled')
+    page = rep(page, '    const step = (k, a) => {\n      log(`${k} ${a ?? ""}`);',
+               '    const step = (k, a) => {\n      ' + ev("step", "{ k, a }") + '\n      log(`${k} ${a ?? ""}`);')
+    page = rep(page, '        progress: (f) => { $("bar").value = Math.min(100, f * 100); },',
+               '        progress: (f) => { $("bar").value = Math.min(100, f * 100); ' + ev("step", '{ k: "slots", a: f }') + ' },')
+    page = rep(page, '  lastKey = k; lastArg = arg; $("status").textContent = t(k) + arg; };',
+               '  lastKey = k; lastArg = arg; $("status").textContent = t(k) + arg;\n  ' + ev("say", "{ k, arg }") + ' };')
+    return page
+
+
 def installer(catalog, approvals=None):
     page = (SRC / "web" / "x0x_installer.html").read_text(encoding="utf-8")
     page = rep(page, "<title>DnBOX · Install and data</title>", "<title>Install LOOP.Y Flow</title>")
     page = rep(page, '<html lang="en">', '<html lang="en" data-theme="dark">')
-    page = rep(page, '<link rel="stylesheet" href="../site.css">\n', '<link rel="stylesheet" href="../site.css">\n' + STYLE)
+    page = rep(page, '<link rel="stylesheet" href="../site.css">\n', '<link rel="stylesheet" href="../site.css">\n' + STYLE +
+               PROGRESS_STYLE)
     page = rep(page, '<a class="home" href="../">DnBOX</a>', f'<a class="home brand" href="../">{FLOWER}<b>LOOP.Y Flow</b></a><a class="lf-by" href="../tzr/"><img src="../assets/tzr-flows-128.png" alt="" width="24" height="24">By TzR Flows</a>')
     page = rep(page, '  <p data-t="intro"></p>\n', '  <p data-t="intro"></p>\n' + NOTE)
     page = rep(page, 'href="../manual/" data-t="manual"', f'href="{REPO}#readme" data-t="manual"', 2)
@@ -198,6 +386,13 @@ def installer(catalog, approvals=None):
     lib = "\n".join(strip_module((SRC / "web" / f).read_text(encoding="utf-8")) for f in LIBS)
     page = rep(page, "/*LIB*/", lib)
     page = rep(page, '<details class="model" id="modeldetails" open>', '<details class="model" id="modeldetails">')
+    page = progress_hooks(page)
+    page = rep(page, '    <progress id="bar" max="100" value="0" aria-label="Firmware transfer progress" data-aria="transfer"></progress>\n',
+               '    <progress id="bar" max="100" value="0" aria-label="Firmware transfer progress" data-aria="transfer"></progress>\n'
+               + PROGRESS_HTML)
+    page = rep(page, '    <p class="small" data-t="flowResultHelp"></p>\n',
+               '    <p class="small" data-t="flowResultHelp"></p>\n' + IFSTUCK_HTML)
+    page = rep(page, "</body>", PROGRESS_JS + "</body>")
     page = rep(page, "/*CATALOG*/", json.dumps(catalog, separators=(",", ":")))
     if approvals:                                       # the packages the owner published (--firmware)
         page = rep(page, "const NIGHTLY_PUBLISHER_APPROVALS = Object.freeze({});",
@@ -227,6 +422,8 @@ def main():
     ap.add_argument("--sim", type=Path, help="the simulator page (one HTML file with its WebAssembly inside)")
     ap.add_argument("--firmware", type=Path,
                     help="the published packages: LOOP.Y-Flow-X.Y.Z-SMK37-<Elite|Pro>-<midi-only|screen>.fwsc")
+    ap.add_argument("--source-commit", default="HEAD",
+                    help="the commit the published packages were built from (default HEAD), for their catalog entries")
     a = ap.parse_args()
     out = a.out
     if out.resolve() == SRC.resolve() or out.resolve() in SRC.resolve().parents:
@@ -238,7 +435,7 @@ def main():
         (out / d).mkdir(parents=True)
     approvals = None
     if a.firmware:
-        catalog["versions"], approvals = published(a.firmware, out)
+        catalog["versions"], approvals = published(a.firmware, out, source=a.source_commit)
     (out / "install" / "index.html").write_text(installer(catalog, approvals), encoding="utf-8")
     (out / "versions.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
     shutil.copy(SRC / "web" / "site.css", out / "site.css")
@@ -250,6 +447,11 @@ def main():
     (out / "tzr").mkdir()
     shutil.copy(SRC / "web" / "tzr_flows.html", out / "tzr" / "index.html")      # TzR Flows: YouTube and Facebook
     shutil.copy(SRC / "web" / "loopy_screen.html", out / "screen" / "index.html")  # the screen viewer (ALPHA)
+    guide = (SRC / "web" / "flasher.html").read_text(encoding="utf-8")       # installing with M-Flasher
+    if guide.count("<!--FLOWER-->") != 1:
+        raise SystemExit("flasher.html: expected 1 <!--FLOWER-->")
+    (out / "flasher").mkdir()
+    (out / "flasher" / "index.html").write_text(guide.replace("<!--FLOWER-->", FLOWER), encoding="utf-8")
     if a.sim:
         if f"LOOP.Y Flow</span> {released()} · simulator" not in a.sim.read_text(encoding="utf-8"):
             raise SystemExit(f"the simulator isn't {released()} (web/RELEASED): build it from that version's firmware")

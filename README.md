@@ -24,7 +24,9 @@ Every version, what changed in it and why: [CHANGELOG](CHANGELOG.md).
 
 1. Open the installer in Chrome or Edge on a computer, or in Chrome on Android: **https://tzrmes-max.github.io/TzR-Flows/install/**
 2. Connect the keyboard straight to the computer with a USB cable.
-3. Follow the six steps on the page.
+3. Follow the six steps on the page. It shows how far the install is, and what to do if it gets stuck.
+
+Rather use an app? **M-Flasher**, free for Windows, macOS and Linux, installs the same `.fwsc` file: **https://tzrmes-max.github.io/TzR-Flows/flasher/**
 
 The SMK-37 Elite is supported. The package for the SMK-37 Pro is included, but it hasn't been tried on a Pro yet.
 
