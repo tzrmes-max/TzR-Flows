@@ -1,0 +1,57 @@
+# LOOP.Y Flow
+
+Custom firmware that turns the M-VAVE SMK-37 into a controller for Loopy Pro. By TzR Flows.
+
+![LOOP.Y Flow on an SMK-37 Elite, with Loopy Pro on the iPad](docs/images/loopy-flow-rig.jpg)
+
+## What it does
+
+- **Clips, in sync with Loopy.** The keyboard talks to Loopy Pro as an APC40 mkII. The 16 pads launch and record clips in Loopy's colours. The screen shows all 40 clips as they play, record or wait to start, with a counter for the bars of the loop.
+- **Keys for your instruments.** Scales, chords and an arpeggiator, with latch. Chords play from the lowest octave, single notes above it. The wheels send pitch bend and modulation (CC 1).
+- **Drum pads.** Hold FADER BANK and the 16 pads become drum pads, each with its own colour and GM note, with velocity and aftertouch.
+- **Drum sequencer.** A built-in step sequencer plays your drum app in time with Loopy's clock, on its own USB port.
+- **Knobs and faders.** Eight knobs and four faders, each in two banks, send CCs for MIDI Learn. KNOB SENS sets how fast the knobs move.
+- **MIDI only.** There's no sound engine. The keyboard sends MIDI over USB, Bluetooth and the TRS jack, and a MIDI monitor shows what goes out.
+
+## Install
+
+1. Open the installer in Chrome or Edge on a computer, or in Chrome on Android: **https://tzrmes-max.github.io/TzR-Flows/install/**
+2. Connect the keyboard straight to the computer with a USB cable.
+3. Follow the six steps on the page.
+
+The SMK-37 Elite is supported. The package for the SMK-37 Pro is included, but it hasn't been tried on a Pro yet.
+
+## Set up Loopy Pro
+
+The keyboard shows up as **LOOP.Y Flow SMK37 ELITE**, with two USB MIDI ports: **LOOP.Y Control** and **LOOP.Y Drums**.
+
+1. Add an **APC40 mkII** controller on **LOOP.Y Control**.
+2. **Synchronization › MIDI Clock Destinations:** LOOP.Y Drums.
+3. Your drum app: MIDI source **LOOP.Y Drums**, channel 10.
+4. Your keys instrument: MIDI source **LOOP.Y Control**, **Channel Filter 11**. The keys and wheels play it, and the clip pads don't.
+
+## Controls in Loopy mode
+
+| Control | What it does |
+| --- | --- |
+| KNOB BANK, hold | Switch between Loopy mode and the drum sequencer |
+| KNOB BANK, press | Knob bank A (CC 110–117) or B (CC 102–109), on channel 16 |
+| FADER BANK, press | Fader bank A (CC 24–27) or B (CC 28–31), on channel 16 |
+| FADER BANK, hold | Pads: clips or drums |
+| OCT− or OCT+ | Move the keys an octave. Hold: show other rows of clips on the pads |
+| GLOBE | Settings: KNOB SENS, IDLE PADS, LOOP BARS, CLIP KEYS CH, MIDI MONITOR and more |
+| OCT− and OCT+ together, 5 seconds | Update mode |
+
+## Back to the original firmware
+
+Download the M-VAVE firmware from [m-vave.com/download](https://www.m-vave.com/download), then install it with the installer's option for a file from your computer.
+
+## Build it yourself
+
+The firmware builds on Ubuntu, or in WSL on Windows, with the JieLi toolchain. `bash tools/loopy-flow-build.sh` makes the packages for the Elite and the Pro (`.fwsc`).
+
+## License
+
+LOOP.Y Flow is free software under the GNU General Public License v3: see [LICENSE](LICENSE). It's a modified version of DnBOX, as [NOTICE](NOTICE.md) says. It comes with no warranty, and you install it at your own risk.
+
+M-VAVE, SMK-37, Loopy Pro and APC40 are trademarks of their owners. LOOP.Y Flow isn't affiliated with them.
