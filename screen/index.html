@@ -24,6 +24,7 @@ button,select{font:inherit;color:inherit}
 #lcd{display:block;border-radius:6px;background:#000;box-shadow:0 0 0 1px #1d1d26,0 10px 40px -10px #000}
 .hint{position:absolute;inset:auto 12px 12px;max-width:34em;margin:0 auto;padding:12px 14px;border-radius:14px;background:#15151dee;border:1px solid var(--line);font-size:14px;color:#dcdce6}
 .hint b{color:var(--ink)}.hint p{margin:0 0 6px}.hint p:last-child{margin:0}
+a{color:#3cc8ff}
 .tools[hidden]{display:none}
 .tools{padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);display:grid;gap:8px;font-size:14px}
 .tools label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -54,7 +55,7 @@ button,select{font:inherit;color:inherit}
     <label>Keyboard port <select id="port"></select></label>
     <div class="stats" id="stats">–</div>
     <p class="note"><b>Alpha, experimental.</b> The screen version of LOOP.Y Flow is for testing only. If anything goes
-      wrong, install the STABLE version (…-midi-only.fwsc) again.</p>
+      wrong, install the STABLE version (…-midi-only.fwsc) again. <a href="../mirror/">How to use it</a></p>
   </div>
 </div>
 <script>
@@ -198,7 +199,7 @@ function lfChannel(got) {
       else out.send(op === 0x70 ? [0xF0, 0x7D, 0x4C, op, arg & 127, 1, 0xF7] : [0xF0, 0x7D, 0x4C, op, arg & 127, 0xF7]);
     } catch (e) {}
   }
-  function start() { lastStart = Date.now(); send(0x70, +speed); }
+  function start() { lastStart = Date.now(); send(0x70, +speed); if (!gotAny) refresh(); }
   function stop() { send(0x71); }
   function refresh() { const now = Date.now(); if (now - lastRefresh > 5000) { lastRefresh = now; send(0x72); } }
   function got(d) {
@@ -209,6 +210,7 @@ function lfChannel(got) {
     lastSeq = r.seq; unacked++;
     if (r.op === 1) { version = r.version; expect = (r.seq + 1) & 31; }
     else {
+      if (expect < 0) refresh();                   // joined a stream already going: the whole screen, please
       if ((expect >= 0 && r.seq !== expect) || r.lost) { gaps++; refresh(); }
       expect = (r.seq + 1) & 31;
       dirty = true;
@@ -226,6 +228,7 @@ function lfChannel(got) {
     feedChannel(d);                                // channel 15: CC 102 = the length, then Poly AT pairs
   }
   const feedChannel = lfChannel(got);
+  const GUIDE = '<p><a href="../mirror/">How to set it up</a></p>';
   const isOurs = p => /loop\.?y/i.test(p.name || '') || /smk/i.test(p.name || '');
   function scan() {
     lastScan = Date.now();
@@ -248,7 +251,7 @@ function lfChannel(got) {
     if (!access) return;
     if (document.visibilityState === 'visible' && out && now - lastStart >= 1000) start();
     if (out && !gotAny && now - modeSince > 3000) {   // nothing yet: try the other way
-      stop(); mode ^= 1; modeSince = now; start();
+      stop(); mode ^= 1; modeSince = now; lastRefresh = 0; start();
     }
     if (gotAny && now - lastMsg > 4000 && now - lastScan > 6000) { scan(); }   // gone quiet: look again, ask again
     const ours = out && isOurs(out);
@@ -256,13 +259,13 @@ function lfChannel(got) {
       const seen = [...access.inputs.values(), ...access.outputs.values()].map(p => (p.name || '').replace(/[<&]/g, ''))
         .filter((n, i, a) => n && a.indexOf(n) === i);
       status('Looking for the keyboard', 'busy');
-      hint('<p><b>No MIDI port here.</b> Ports this page sees: ' + (seen.length ? seen.join(', ') : 'none') + '.</p>');
-    } else if (now - lastMsg > 3000) {
+      hint('<p><b>No MIDI port here.</b> Ports this page sees: ' + (seen.length ? seen.join(', ') : 'none') + '.</p>' + GUIDE);
+    } else if (!gotAny) {
       status('Waiting for the screen', 'busy');
-      hint('<p><b>No screen yet.</b> The keyboard needs the <b>screen version</b> of LOOP.Y Flow (ALPHA): in the installer, ' +
-        '<b>ALPHA · SMK-37 Elite · screen</b>.</p>' + (ours ? '' :
+      hint('<p><b>No screen yet.</b> The keyboard needs <b>SCRNCAST</b>, the screen version of LOOP.Y Flow (ALPHA): in the ' +
+        'installer, <b>ALPHA · SMK-37 Elite · SCRNCAST</b>.</p>' + (ours ? '' :
         '<p><b>Inside Loopy (MIDIWeb Player):</b> its MIDI input from <b>LOOP.Y Drums</b>, channel 15, and its MIDI output to <b>LOOP.Y Drums</b>.</p>') +
-        '<p>Port: ' + (out.name || '').replace(/[<&]/g, '') + ' · ' + (mode ? 'channel 15' : 'SysEx') + '. ⚙︎ to choose another.</p>');
+        '<p>Port: ' + (out.name || '').replace(/[<&]/g, '') + ' · ' + (mode ? 'channel 15' : 'SysEx') + '. ⚙︎ to choose another.</p>' + GUIDE);
     } else {
       status('Live' + (version ? ' · ' + version : ''), 'ok');
       hint('');

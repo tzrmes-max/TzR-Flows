@@ -4,6 +4,24 @@
   "latest": null,
   "versions": [
     {
+      "version": "1.0.17B ALPHA \u00b7 SMK-37 Elite \u00b7 SCRNCAST",
+      "label": "experimental: SCRNCAST, the screen version, for testing only",
+      "status": "dev-checked",
+      "source_commit": "9db39b6f41f9d04aa3b9de101ef06daeb417b90f",
+      "firmware_tree_sha": "c93123b6a166ffe647f36fcfe26ae9380f0b79bc",
+      "qa_pass": true,
+      "source_licenses_approved": true,
+      "models": {
+        "elite": {
+          "product": "SMK-37 Elite_900",
+          "size": 651732,
+          "sha256": "b9349668a026feb072d202512ca46530a9b6007a90905f4a0fc6d2e6021202d4",
+          "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
+          "pkg": "https://tzrmes-max.github.io/TzR-Flows/firmware/LOOP.Y-Flow-1.0.17B-SMK37-Elite-SCRNCAST.fwsc"
+        }
+      }
+    },
+    {
       "version": "1.0.17 STABLE \u00b7 SMK-37 Elite",
       "label": "the official version, MIDI only",
       "status": "dev-checked",
@@ -36,24 +54,6 @@
           "sha256": "83163d801d47fc26c50229792a5e8622cbd7848ababa6153983ea6277ddc4522",
           "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
           "pkg": "https://tzrmes-max.github.io/TzR-Flows/firmware/LOOP.Y-Flow-1.0.17-SMK37-Pro-midi-only.fwsc"
-        }
-      }
-    },
-    {
-      "version": "1.0.17 ALPHA \u00b7 SMK-37 Elite \u00b7 screen",
-      "label": "experimental: the screen version, for testing only",
-      "status": "dev-checked",
-      "source_commit": "8d5c24e4e7d60de19d86e862be8abbf0c77c7e62",
-      "firmware_tree_sha": "bcce119113b571175df1b5fb5f745422d9a57de8",
-      "qa_pass": true,
-      "source_licenses_approved": true,
-      "models": {
-        "elite": {
-          "product": "SMK-37 Elite_900",
-          "size": 651732,
-          "sha256": "97948e1562eecf905c659a697a8a8aa4b211fb0ea4e3c6ad2457895140819422",
-          "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
-          "pkg": "https://tzrmes-max.github.io/TzR-Flows/firmware/LOOP.Y-Flow-1.0.17-SMK37-Elite-screen.fwsc"
         }
       }
     }
