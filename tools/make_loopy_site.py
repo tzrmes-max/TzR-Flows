@@ -324,6 +324,8 @@ def published(fw_dir, out, info=package_info, source="HEAD"):
         commit, tree = built(ver)                           # the source this package was built from
         name, label = NAMES[variant]
         key = name.format(v=ver, m=m.group(2))
+        if variant == "midi-only" and vkey(ver) > vkey(released()):
+            label = "in testing: the next version, MIDI only"
         if model == "pro" and variant == "midi-only":
             label += " (not tried on a Pro yet)"
         p = dict(info(f), pkg=f"{PAGES}/firmware/{f.name}")
@@ -409,7 +411,8 @@ def installer(catalog, approvals=None):
     page = rep(page, "    .sort((a, b) => String(b.version).localeCompare(String(a.version), undefined, { numeric: true }));",
                "    ;")
     page = rep(page, "      ? catalogLive.latest : list[0].version);",
-               "      ? catalogLive.latest : (list.find((v) => !/ ALPHA /.test(v.version)) || list[0]).version);")
+               "      ? catalogLive.latest : (list.find((v) => v.version.startsWith(" + json.dumps(released() + " STABLE") + "))"
+               " || list.find((v) => !/ ALPHA /.test(v.version)) || list[0]).version);")
     # the keyboard that answers Connect picks the same kind of entry (STABLE or ALPHA) for its own model
     page = rep(page, "  if (!avail.includes(want)) want = avail[0];\n  if (want) {",
                "  if (!avail.includes(want)) {\n"
