@@ -15,6 +15,7 @@
   screen/index.html   the screen version's viewer (web/loopy_screen.html), ALPHA, not linked from the pages yet
   flasher/index.html  installing with M-Flasher, the desktop app (web/flasher.html)
   mirror/index.html   Screen Mirror, the screen version's side project: what it is and how to use it (web/mirror.html)
+  requests/index.html the roadmap, and a form to ask for a feature: it goes by email through FormSubmit (web/requests.html)
 
   The site shows the version in web/RELEASED, the last one the owner has tested on his keyboard. Build the
   simulator (--sim) from that version's firmware: a newer version goes on the site only after his OK.
@@ -462,8 +463,8 @@ def main():
     (out / "tzr").mkdir()
     shutil.copy(SRC / "web" / "tzr_flows.html", out / "tzr" / "index.html")      # TzR Flows: YouTube and Facebook
     shutil.copy(SRC / "web" / "loopy_screen.html", out / "screen" / "index.html")  # the screen viewer (ALPHA)
-    # the guides: installing with M-Flasher, and the Screen Mirror (the screen version, a side project)
-    for name, src in (("flasher", "flasher.html"), ("mirror", "mirror.html")):
+    # the guides: installing with M-Flasher, the Screen Mirror (the screen version, a side project), and the roadmap
+    for name, src in (("flasher", "flasher.html"), ("mirror", "mirror.html"), ("requests", "requests.html")):
         guide = (SRC / "web" / src).read_text(encoding="utf-8")
         if guide.count("<!--FLOWER-->") != 1:
             raise SystemExit(f"{src}: expected 1 <!--FLOWER-->")

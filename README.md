@@ -77,6 +77,8 @@ LOOP.Y Flow is my thank-you to [Loopy Pro](https://loopypro.com), the DAW that c
 
 The many hours that went into it were for that community. Thank you, too, to everyone who has already given their own time to it, for free. I'm open to interesting collaborations, and LOOP.Y Flow will keep getting better, for all of us.
 
+Missing something? [Ask for it on the roadmap page](https://tzrmes-max.github.io/TzR-Flows/requests/): every request reaches me, and what many of you ask for moves up the list.
+
 The open-source revolution is changing the rules of the game again. Together, we can build really impressive tools, made to fit each one of us.
 
 — TzR Flows
