@@ -5,6 +5,8 @@
 # A first run takes 15-40 minutes. It makes, in out/ (and in Windows' Downloads folder under WSL):
 #   LOOP.Y-Flow-<version>-SMK37-Elite-midi-only.fwsc   the SMK-37 Elite: USB MIDI only (two ports), no sound
 #   LOOP.Y-Flow-<version>-SMK37-Pro-midi-only.fwsc     the same for the SMK-37 Pro
+#   LOOP.Y-Flow-<version>-SMK37-Elite-SCRNCAST.fwsc    SCRNCAST, the screen version (ALPHA): the Elite firmware, and its
+#                                                      screen live in a viewer page
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -134,8 +136,8 @@ build_one() {   # variant model uac builddir package [switches]: a variant that 
 }
 build_one Elite-midi-only elite 0 smk37-elite x0x-smk37-elite.fwsc
 build_one Pro-midi-only pro 0 smk37 x0x-smk37.fwsc
-# the screen version (1.0.17, ALPHA: experimental, for testing only): the Elite one with its screen to the viewer page
-build_one Elite-screen elite 0 smk37-elite x0x-smk37-elite.fwsc X0X_TZR_SCREEN=1
+# SCRNCAST, the screen version (ALPHA: experimental, for testing only): the Elite one with its screen to the viewer page
+build_one Elite-SCRNCAST elite 0 smk37-elite x0x-smk37-elite.fwsc X0X_TZR_SCREEN=1
 [ -f "$OUT/app-Elite-midi-only.fwsc" ] || die "the Elite MIDI-only firmware did not build"
 
 step "6/7 Bluetooth controller (JieLi's files, each checked by SHA-256)"
