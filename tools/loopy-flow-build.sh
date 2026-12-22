@@ -102,7 +102,7 @@ build_one() {   # variant model uac builddir package [switches]: a variant that 
     while :; do
         rm -rf "build/$4" "$OUT/app-$1.fwsc" "$OUT/$NAME-$1.fwsc"   # each try compiles from scratch
         printf '   %s\n' "${TZR_TEXT[$LVL]}"
-        if env X0X_TZR_NOSOUND=1 ${6:-} ${TZR_LEVELS[$LVL]} MODEL="$2" X0X_UAC="$3" bash build.sh --board smk37 2>&1 | tee "$log" &&
+        if env X0X_TZR_NOSOUND=1 X0X_TZR_NO_BT=1 ${6:-} ${TZR_LEVELS[$LVL]} MODEL="$2" X0X_UAC="$3" bash build.sh --board smk37 2>&1 | tee "$log" &&
            cp "build/$5" "$OUT/app-$1.fwsc" &&
            python3 tools/check_native_build_output.py package "$OUT/app-$1.fwsc" --model "$2"; then
             BUILT+=("$1:$2")
@@ -128,7 +128,7 @@ build_one Pro-midi-only pro 0 smk37 x0x-smk37.fwsc
 build_one Elite-SCRNCAST elite 0 smk37-elite x0x-smk37-elite.fwsc X0X_TZR_SCREEN=1
 [ -f "$OUT/app-Elite-midi-only.fwsc" ] || die "the Elite MIDI-only firmware did not build"
 
-step "6/7 The packages, for USB: an empty Bluetooth block (Bluetooth MIDI isn't in the packages for now)"
+step "6/7 The packages, for USB: an empty Bluetooth block (no Bluetooth support for now)"
 for v in "${BUILT[@]}"; do
     python3 tools/add_ctl.py "$OUT/app-${v%%:*}.fwsc" --remove -o "$OUT/$NAME-${v%%:*}.fwsc"
     python3 tools/check_native_build_output.py package "$OUT/$NAME-${v%%:*}.fwsc" --model "${v##*:}"

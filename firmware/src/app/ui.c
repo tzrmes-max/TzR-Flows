@@ -1844,7 +1844,7 @@ static void global_index(void)
 {
     ui.glo_section=-1;ui.list_n=0;
     for(int g=0;g<6;g++) {
-#if !BOARD_SMK37
+#if !BOARD_SMK37 || X0X_TZR_NO_BT   /* (LOOP.Y Flow 1.0.18: no Bluetooth support for now, app/tzr_brand.h) */
         if(g==1)continue;
 #endif
         list_add(PR(R_SECTION,g,0,0));
@@ -7241,7 +7241,7 @@ static UI_DRAW void draw_main(void)
                 rbox(14, 34, 212, 84, 8, RGB(18, 22, 33));
                 rframe(14, 34, 212, 84, 8, RGB(42, 48, 64));
                 text_c(120, vc(&FONT_B, 38, 20), &FONT_B, "WAITING FOR LOOPY PRO", RGB(244, 241, 234));
-                text_c(120, vc(&FONT_XS, 60, 16), &FONT_XS, "USB OR BLUETOOTH", RGB(163, 166, 178));
+                text_c(120, vc(&FONT_XS, 60, 16), &FONT_XS, X0X_TZR_NO_BT ? "OVER USB" : "USB OR BLUETOOTH", RGB(163, 166, 178));
                 text_c(120, vc(&FONT_T, 80, 14), &FONT_T, "IN LOOPY, SET LOOP.Y CONTROL", RGB(255, 93, 108));
                 text_c(120, vc(&FONT_T, 96, 14), &FONT_T, "AS THE APC40 MKII", RGB(255, 93, 108));
                 cv_commit_rect(1, 0, MAIN_Y);

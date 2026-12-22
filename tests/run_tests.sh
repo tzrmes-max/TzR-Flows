@@ -628,6 +628,7 @@ run tzr-drum-bar sh tests/host/tzr_drum_bar_test.sh   # LOOP.Y Flow 1.0.9: the d
 run tzr-no-break python3 tests/host/tzr_no_break_test.py   # LOOP.Y Flow 1.0.9: BREAK without its engine (X0X_TZR_NO_BREAK)
 run tzr-nosound python3 tests/host/tzr_nosound_test.py   # LOOP.Y Flow 1.0.9: the MIDI package with no sound (X0X_TZR_NOSOUND)
 run tzr-nosound-ui sh tests/host/tzr_nosound_ui_test.sh   # LOOP.Y Flow 1.0.9: its GLO > MIDI + CLOCK, no AUDIO row
+run tzr-no-bt-ui sh tests/host/tzr_no_bt_ui_test.sh   # LOOP.Y Flow 1.0.18: no Bluetooth support for now: GLO has no BLUETOOTH
 run apc40-pad-owner python3 tests/apc40_pad_owner_test.py   # CLP-13: the owner-calibrated pad table, the export, the clip pad bytes
 run smk-padcal sh -c "$CC -std=c99 -O2 -Wall -Wextra -Werror -Ifirmware/src -o $OUT/smk_padcal_test tests/smk_padcal_test.c && $OUT/smk_padcal_test"   # CLP-79: pad calibration logic
 run padcal-view python3 tests/padcal_view_test.py   # CLP-79: selected LCD square boost, entry names; pads unchanged

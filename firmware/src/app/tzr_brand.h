@@ -62,3 +62,10 @@
 #ifndef X0X_TZR_HIDE_BASS
 #define X0X_TZR_HIDE_BASS X0X_TZR_NOSOUND
 #endif
+/* LOOP.Y Flow 1.0.18 (owner 22.12.2026: no Bluetooth support for now): 1 leaves Bluetooth out of what the keyboard
+ * shows. GLO has no BLUETOOTH section (ui.c global_index), and the Loopy waiting screen says OVER USB. The packages
+ * carry no Bluetooth controller (tools/add_ctl.py --remove), so Bluetooth never starts (src/ble.c); its settings stay
+ * in the project. The build script sets it for every package. */
+#ifndef X0X_TZR_NO_BT
+#define X0X_TZR_NO_BT 0
+#endif
