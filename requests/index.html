@@ -161,7 +161,11 @@ form.req .btn:disabled{opacity:.6;cursor:default}
       var h = done.querySelector("h2");
       h.setAttribute("tabindex", "-1");
       h.focus();
-    }).catch(function () {
+    }).catch(function (err) {
+      if (/activat/i.test(err && err.message)) {                         /* before the developer confirms the form */
+        status.textContent = "Almost ready: this form is being switched on. Please try again soon.";
+        return;
+      }
       status.innerHTML = 'It didn\'t go through. Try again in a minute, or write to us on <a href="https://www.facebook.com/p/Tzr-Flows-100083032037176/">Facebook</a>.';
     }).then(function () { send.disabled = false; });
   });
