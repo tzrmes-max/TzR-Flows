@@ -16,7 +16,7 @@ Custom firmware that turns the M-VAVE SMK-37 into a controller for Loopy Pro. By
 - **Drum pads.** Hold FADER BANK and the 16 pads become drum pads, each with its own colour and GM note, with velocity and aftertouch.
 - **Drum sequencer.** A built-in step sequencer plays your drum app in time with Loopy's clock, on its own USB port.
 - **Knobs and faders.** Eight knobs and four faders, each in two banks, send CCs for MIDI Learn. KNOB SENS sets how fast the knobs move.
-- **MIDI only, for now.** There's no sound engine yet. The keyboard sends MIDI over USB and the TRS jack, and a MIDI monitor shows what goes out. Bluetooth MIDI isn't in the packages for now.
+- **MIDI only, for now.** There's no sound engine yet. The keyboard sends MIDI over USB and the TRS jack, and a MIDI monitor shows what goes out. There's no Bluetooth support for now.
 
 Every version, what changed in it and why: [CHANGELOG](CHANGELOG.md).
 

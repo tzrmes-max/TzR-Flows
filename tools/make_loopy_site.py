@@ -125,7 +125,7 @@ LEGAL = ('<p class="small lf-legal">LOOP.Y Flow by TzR Flows, a modified version
          'github.com/tzrmes-max/TzR-Flows</a></p>')
 
 NEXT = ("The sound engines aren't in LOOP.Y Flow yet: this release is MIDI-only. A whole project of original analog "
-        "samples is underway for it, and there are many more surprises to come. Bluetooth MIDI is coming back too: for now, LOOP.Y Flow works over USB and the TRS jack.")
+        "samples is underway for it, and there are many more surprises to come. There's no Bluetooth support for now: LOOP.Y Flow works over USB and the TRS jack.")
 NOTE = '  <div class="lf-next"><b>Coming next</b><p>' + NEXT + '</p></div>\n'
 
 
