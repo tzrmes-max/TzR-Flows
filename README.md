@@ -87,6 +87,6 @@ Demo videos, live looping and ways to get in touch: [TzR Flows on YouTube](https
 
 ## License
 
-LOOP.Y Flow is free software under the GNU General Public License v3: see [LICENSE](LICENSE). It's a modified version of DnBOX, as [NOTICE](NOTICE.md) says. It comes with no warranty, and you install it at your own risk.
+LOOP.Y Flow is free software under the GNU General Public License v3: see [LICENSE](LICENSE). It's a modified version of DnBOX, as [NOTICE](NOTICE.md) says. It comes with no warranty, and you install it at your own risk. Where each part of the code comes from, and its authors and license: [LICENSING](LICENSING.md). The licenses that come with each package are also on the website, next to the packages: [firmware/licenses](https://tzrmes-max.github.io/TzR-Flows/firmware/licenses/).
 
 M-VAVE, SMK-37, Loopy Pro and APC40 are trademarks of their owners. LOOP.Y Flow isn't affiliated with them.
