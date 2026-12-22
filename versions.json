@@ -15,8 +15,8 @@
         "elite": {
           "product": "SMK-37 Elite_900",
           "size": 651732,
-          "sha256": "93de5a55398465dcf2c5c405913a9de35c140ff69f934f1f3b9359f2d12e20bc",
-          "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
+          "sha256": "5727386ff1edec284b7f991c6fa8489be3c2ce5b1c9609bfd2d514f5656cb0cf",
+          "controller_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "pkg": "https://tzrmes-max.github.io/TzR-Flows/firmware/LOOP.Y-Flow-1.0.18-SMK37-Elite-midi-only.fwsc"
         }
       }
@@ -33,8 +33,8 @@
         "pro": {
           "product": "SMK-37 Pro_900",
           "size": 651730,
-          "sha256": "95d4f61858169865a2dac561098cf8df3f8caa6625b9f27d11e7a6299304c4f0",
-          "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
+          "sha256": "601f29ca6e7c705d9f43eace300fe1a2f064b0416021e189996f86f1b02b9259",
+          "controller_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "pkg": "https://tzrmes-max.github.io/TzR-Flows/firmware/LOOP.Y-Flow-1.0.18-SMK37-Pro-midi-only.fwsc"
         }
       }
@@ -51,8 +51,8 @@
         "elite": {
           "product": "SMK-37 Elite_900",
           "size": 651732,
-          "sha256": "014aa2c29545b7eabc50942c560c8a13c60ee016f88e2ecb15d1352e797b22ac",
-          "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
+          "sha256": "3ad694eb3dc7cbc6f2eb4d27de337287cea2157245e892d6b4b0d04d45330bdb",
+          "controller_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "pkg": "https://tzrmes-max.github.io/TzR-Flows/firmware/LOOP.Y-Flow-1.0.18-SMK37-Elite-SCRNCAST.fwsc"
         }
       }
@@ -69,8 +69,8 @@
         "elite": {
           "product": "SMK-37 Elite_900",
           "size": 651732,
-          "sha256": "319863b2d4cbf50b6272c219d427869971165e346667895b85d1da4f04a2cd5f",
-          "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
+          "sha256": "f2b6e910f788d3d85acb48d31fdeaace5c9fb8f358cb02cd2ada2dfbc5a5034f",
+          "controller_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "pkg": "https://tzrmes-max.github.io/TzR-Flows/firmware/LOOP.Y-Flow-1.0.17-SMK37-Elite-midi-only.fwsc"
         }
       }
@@ -87,8 +87,8 @@
         "pro": {
           "product": "SMK-37 Pro_900",
           "size": 651730,
-          "sha256": "83163d801d47fc26c50229792a5e8622cbd7848ababa6153983ea6277ddc4522",
-          "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
+          "sha256": "992e6868906569ec7b7bca3b975a80bafa0d14ae15683ba4ccbc3055479cb3e0",
+          "controller_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "pkg": "https://tzrmes-max.github.io/TzR-Flows/firmware/LOOP.Y-Flow-1.0.17-SMK37-Pro-midi-only.fwsc"
         }
       }
