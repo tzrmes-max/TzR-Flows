@@ -68,7 +68,7 @@ STYLE = """<style>
   .workspace-nav, .lf-hide, #sampleprep, #samplesview, #projectsview, .flow-backup-links,
   details:has(> #bootscreen) { display: none !important; }
   .lf-legal { margin-top: 28px; }
-  /* LOOP.Y Flow's published packages already carry the Bluetooth controller (tools/add_ctl.py): no separate ctl.img */
+  /* LOOP.Y Flow's packages come without the Bluetooth controller, for USB: no ctl.img box (package_info) */
   #ble { display: none !important; }
 </style>
 """
@@ -98,7 +98,7 @@ li{margin:10px 0}
 <li><a href="LICENSE.txt">LICENSE.txt</a>: LOOP.Y Flow is free software under the GNU General Public License, version 3, with no warranty.</li>
 <li><a href="NOTICE.txt">NOTICE.txt</a>: LOOP.Y Flow is a modified version of DnBOX 0.0.26.</li>
 <li><a href="LICENSING.txt">LICENSING.txt</a>: where each part of the code comes from, its authors and its license.</li>
-<li><a href="Apache-2.0.txt">Apache-2.0.txt</a>: three files in each package come from JieLi's AC79 SDK, under the Apache License 2.0, and the Bluetooth controller in each package is built from JieLi's SDK, which JieLi publishes under that license.</li>
+<li><a href="Apache-2.0.txt">Apache-2.0.txt</a>: three files in each package come from JieLi's AC79 SDK, under the Apache License 2.0. The packages carry no Bluetooth controller for now: their Bluetooth block is empty.</li>
 <li><a href="MPL-2.0.txt">MPL-2.0.txt</a>: some parts of the code are under the Mozilla Public License 2.0, among them the Bluetooth MIDI host and the Bluetooth controller's interface. LICENSING.txt and each file's header say which.</li>
 <li><a href="schwung-breakbeat-MIT.txt">schwung-breakbeat-MIT.txt</a>: the break generator's MIT notice. Its code is in the source; LOOP.Y Flow's packages leave it out.</li>
 </ul>
@@ -125,7 +125,7 @@ LEGAL = ('<p class="small lf-legal">LOOP.Y Flow by TzR Flows, a modified version
          'github.com/tzrmes-max/TzR-Flows</a></p>')
 
 NEXT = ("The sound engines aren't in LOOP.Y Flow yet: this release is MIDI-only. A whole project of original analog "
-        "samples is underway for it, and there are many more surprises to come.")
+        "samples is underway for it, and there are many more surprises to come. Bluetooth MIDI is coming back too: for now, LOOP.Y Flow works over USB and the TRS jack.")
 NOTE = '  <div class="lf-next"><b>Coming next</b><p>' + NEXT + '</p></div>\n'
 
 
@@ -340,11 +340,14 @@ def package_info(path):
     import add_ctl  # noqa: E402
     raw = path.read_bytes()
     product, logical = add_ctl.logical_of(raw)
-    ctl = add_ctl.controller_of(logical)
-    if ctl is None:
-        raise SystemExit(f"{path.name}: no Bluetooth controller in the package")
+    # The site's packages carry no Bluetooth controller: an empty Bluetooth block (tools/add_ctl.py --remove), so
+    # the keyboard works over USB, and the controller built from JieLi's SDK isn't distributed. The catalog's
+    # controller_sha256 is then the SHA-256 of nothing, which no ctl.img matches.
+    if add_ctl.controller_of(logical) is not None:
+        raise SystemExit(f"{path.name}: it carries the Bluetooth controller. Publish it without: "
+                         "tools/add_ctl.py PACKAGE --remove -o NEW")
     return {"product": product, "size": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
-            "controller_sha256": hashlib.sha256(ctl).hexdigest()}
+            "controller_sha256": hashlib.sha256(b"").hexdigest()}
 
 
 def published(fw_dir, out, info=package_info, source="HEAD"):

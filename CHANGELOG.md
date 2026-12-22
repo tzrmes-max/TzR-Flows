@@ -41,6 +41,7 @@ LOOP.Y Flow turns DnBOX 0.0.26 into a MIDI controller for Loopy Pro on the M-VAV
 - **CCs that are yours to map.** The knobs and faders send CCs that the APC40 mkII doesn't use, on channel 16. Loopy doesn't map them by itself, so nothing changes by surprise: you connect them with MIDI Learn.
 - **MIDI only.** The sound engines aren't compiled in. That frees about half of the code space, and the processor only does MIDI. The sequencers still send the same notes at the same times.
 - **Loopy keeps time.** Loopy is the clock master, and the keyboard follows it from one port.
+- **USB and the TRS jack, for now.** Since December 22, the packages on the website come without the Bluetooth controller, the part built from JieLi's files, like DnBOX's own packages. The firmware is the same, and Bluetooth MIDI is off: the BLUETOOTH menu shows NO IMAGE. It comes back in a later version.
 
 ## 1.0.18 (in testing)
 
@@ -125,6 +126,12 @@ Built by the owner with the JieLi tools (Windows, WSL Ubuntu) from `loopy-flow-1
 - `LOOP.Y-Flow-1.0.18-SMK37-Elite-midi-only.fwsc`: SMK-37 Elite_900, 651,732 bytes.<br>SHA-256 `93de5a55398465dcf2c5c405913a9de35c140ff69f934f1f3b9359f2d12e20bc`
 - `LOOP.Y-Flow-1.0.18-SMK37-Pro-midi-only.fwsc`: SMK-37 Pro_900, 651,730 bytes.<br>SHA-256 `95d4f61858169865a2dac561098cf8df3f8caa6625b9f27d11e7a6299304c4f0`
 - `LOOP.Y-Flow-1.0.18-SMK37-Elite-SCRNCAST.fwsc`: SMK-37 Elite_900, 651,732 bytes.<br>SHA-256 `014aa2c29545b7eabc50942c560c8a13c60ee016f88e2ecb15d1352e797b22ac`
+
+On the website since December 22, 2026, without the Bluetooth controller (`tools/add_ctl.py --remove`). The firmware is the same: only the Bluetooth block is empty, and the checksums are new:
+
+- `LOOP.Y-Flow-1.0.18-SMK37-Elite-midi-only.fwsc`: SHA-256 `5727386ff1edec284b7f991c6fa8489be3c2ce5b1c9609bfd2d514f5656cb0cf`
+- `LOOP.Y-Flow-1.0.18-SMK37-Pro-midi-only.fwsc`: SHA-256 `601f29ca6e7c705d9f43eace300fe1a2f064b0416021e189996f86f1b02b9259`
+- `LOOP.Y-Flow-1.0.18-SMK37-Elite-SCRNCAST.fwsc`: SHA-256 `3ad694eb3dc7cbc6f2eb4d27de337287cea2157245e892d6b4b0d04d45330bdb`
 
 </details>
 
@@ -254,6 +261,11 @@ Built by the owner with the JieLi tools (Windows, WSL Ubuntu) from `loopy-flow-1
 - `LOOP.Y-Flow-1.0.17-SMK37-Elite-midi-only.fwsc`: SMK-37 Elite_900, 651,732 bytes.<br>SHA-256 `319863b2d4cbf50b6272c219d427869971165e346667895b85d1da4f04a2cd5f`
 - `LOOP.Y-Flow-1.0.17-SMK37-Pro-midi-only.fwsc`: SMK-37 Pro_900, 651,730 bytes.<br>SHA-256 `83163d801d47fc26c50229792a5e8622cbd7848ababa6153983ea6277ddc4522`
 - `LOOP.Y-Flow-1.0.17-SMK37-Elite-screen.fwsc`: SMK-37 Elite_900, 651,732 bytes.<br>SHA-256 `97948e1562eecf905c659a697a8a8aa4b211fb0ea4e3c6ad2457895140819422`
+
+On the website since December 22, 2026, without the Bluetooth controller (`tools/add_ctl.py --remove`). The firmware is the same: only the Bluetooth block is empty, and the checksums are new:
+
+- `LOOP.Y-Flow-1.0.17-SMK37-Elite-midi-only.fwsc`: SHA-256 `f2b6e910f788d3d85acb48d31fdeaace5c9fb8f358cb02cd2ada2dfbc5a5034f`
+- `LOOP.Y-Flow-1.0.17-SMK37-Pro-midi-only.fwsc`: SHA-256 `992e6868906569ec7b7bca3b975a80bafa0d14ae15683ba4ccbc3055479cb3e0`
 
 </details>
 

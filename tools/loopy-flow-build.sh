@@ -2,6 +2,7 @@
 # LOOP.Y Flow by TzR Flows: build the SMK-37 packages (.fwsc) from this repository.
 # Run it inside Ubuntu, or Ubuntu in WSL on Windows, on an x86-64 computer:   bash tools/loopy-flow-build.sh
 # It fetches the JieLi toolchain and the few JieLi SDK files the build uses (each checked by SHA-256).
+# The packages work over USB (and the TRS jack): their Bluetooth block is empty, and no Bluetooth controller is built.
 # A first run takes 15-40 minutes. It makes, in out/ (and in Windows' Downloads folder under WSL):
 #   LOOP.Y-Flow-<version>-SMK37-Elite-midi-only.fwsc   the SMK-37 Elite: USB MIDI only (two ports), no sound
 #   LOOP.Y-Flow-<version>-SMK37-Pro-midi-only.fwsc     the same for the SMK-37 Pro
@@ -44,7 +45,6 @@ step "3/7 JieLi toolchain (JieLi's server)"
 
 step "4/7 JieLi SDK files (gitee): only the ones the build uses, each checked by SHA-256"
 GITEE=https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK
-BLE_COMMIT=d179b4484759423312073f5fbb232501aa491047    # the commit ble/ctl/fetch_sdk.sh pins
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 fetch() {   # ref path sha256: one file into $AC79_SDK/path, retried, kept only if its SHA-256 matches
     local dst="$AC79_SDK/$2" try
@@ -82,18 +82,6 @@ if [ "$build_files_ok" = 0 ]; then                    # the slow way: the whole 
     done
 fi
 [ -f "$AC79_SDK/cpu/wl82/tools/uboot.boot" ] || die "could not get the JieLi SDK files from gitee (try again later)"
-while read -r h p; do                                 # the Bluetooth controller's files, so its build finds them here
-    fetch "$BLE_COMMIT" "$p" "$h" || echo "(ble/ctl/fetch_sdk.sh will try $p again)"
-done <<'LIST'
-9ef4262444b49171c4a5eab906e3939b1d4943350ac4993c18d8474d01d773de cpu/wl82/liba/btctrler.a
-ec50bb31af02ee3e2db9d87726c1b18b317f2acd72f233c9ce7b79a89ea324b2 cpu/wl82/liba/wl_rf_common.a
-373251c39f8de0851204b623601b348254023e98b3d0b062ecab743b0c3aa35e cpu/wl82/liba/crypto_toolbox_Osize.a
-bd3dd110197ae0084826538bfb5e432a6fadb3a001acadfdbd5f3a409fb5da2c cpu/wl82/liba/lib_ccm_aes.a
-1170ac6819b2574bb78c89ab88c2f62074f0be227714f926e4d7c035ac1566a4 include_lib/newlib/pi32v2-lib/libc.a
-141997ab6977c0c4abfb857bc32a897eb345f8d593e27e74c33bdebcf3fd5009 include_lib/newlib/pi32v2-lib/libcompiler_rt.a
-697c798b6a9c992c75ee3959aa58d121d4eb3015474250ad8f9156a9a22fe6bb apps/common/net/wifi_conf.c
-c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4 LICENSE
-LIST
 
 step "5/7 Firmware, twice: Elite MIDI only, Pro MIDI only (no USB-audio variant for now)"
 BUILT=()
@@ -140,11 +128,9 @@ build_one Pro-midi-only pro 0 smk37 x0x-smk37.fwsc
 build_one Elite-SCRNCAST elite 0 smk37-elite x0x-smk37-elite.fwsc X0X_TZR_SCREEN=1
 [ -f "$OUT/app-Elite-midi-only.fwsc" ] || die "the Elite MIDI-only firmware did not build"
 
-step "6/7 Bluetooth controller (JieLi's files, each checked by SHA-256)"
-CTL_NATIVE=1 CTL_NO_CACHE=1 bash ble/ctl/build_ctl.sh
-python3 tools/check_native_build_output.py controller ble/ctl/out/ctl.img
+step "6/7 The packages, for USB: an empty Bluetooth block (Bluetooth MIDI isn't in the packages for now)"
 for v in "${BUILT[@]}"; do
-    python3 tools/add_ctl.py "$OUT/app-${v%%:*}.fwsc" ble/ctl/out/ctl.img -o "$OUT/$NAME-${v%%:*}.fwsc"
+    python3 tools/add_ctl.py "$OUT/app-${v%%:*}.fwsc" --remove -o "$OUT/$NAME-${v%%:*}.fwsc"
     python3 tools/check_native_build_output.py package "$OUT/$NAME-${v%%:*}.fwsc" --model "${v##*:}"
 done
 
