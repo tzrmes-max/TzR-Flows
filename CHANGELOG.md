@@ -4,8 +4,8 @@ LOOP.Y Flow turns DnBOX 0.0.26 into a MIDI controller for Loopy Pro on the M-VAV
 
 ## The work at a glance
 
-- **19 versions in 9 days,** from 1.0 on December 12 to 1.0.18 on December 20, 2026, with a second take of the screen version, 1.0.17B, between them. One of them, 1.0.14, was built and then dropped.
-- **92 files against DnBOX 0.0.26:** 36 new and 56 changed. The firmware gained 2,939 lines and lost 249. The tests gained 3,299 lines, including 21 new host tests.
+- **20 versions in 13 days,** from 1.0 on December 12 to 1.0.19 on December 24, 2026, with a second take of the screen version, 1.0.17B, between them. One of them, 1.0.14, was built and then dropped.
+- **98 files against DnBOX 0.0.26:** 39 new and 59 changed. The firmware gained 3,137 lines and lost 277. The tests gained 3,914 lines, including 22 new host tests.
 - **Every version is checked the same way.** It's applied to a clean copy of DnBOX 0.0.26, the locked settings and the original inputs are verified, and the firmware is compiled for the Elite and the Pro. Then the tests for the parts that changed run, and on most versions the full host suite too, about 450 tests. The suite's only failures are 4 or 5 tests that also fail on the original DnBOX, because of the test environment.
 - **Tested on the keyboard before the website.** A new version goes on the website only after it has been tested on the keyboard. The website shows the version in `web/RELEASED`.
 - **Tested with Loopy Pro 2.1 and 2.0.5,** in December 2026.
@@ -14,7 +14,8 @@ LOOP.Y Flow turns DnBOX 0.0.26 into a MIDI controller for Loopy Pro on the M-VAV
 
 | Version | In short |
 | --- | --- |
-| [1.0.18](#1018-in-testing) | The bars stop with Loopy, and SCRNCAST sends far less. In testing |
+| [1.0.19](#1019) | Clips shown as they are, rows that stay put, and SCALE, CHORD and ARP at a long press. On the website |
+| [1.0.18](#1018-in-testing) | The bars stop with Loopy, and SCRNCAST sends far less. Went out in 1.0.19 |
 | [1.0.17B](#1017b-in-testing) | The screen version's second take: faster, steadier, and floating inside Loopy. ALPHA, in testing |
 | [1.0.17](#1017) | The screen version, ALPHA: the keyboard's screen live in a viewer page |
 | [1.0.16](#1016) | Its own USB ID for the public release |
@@ -43,6 +44,73 @@ LOOP.Y Flow turns DnBOX 0.0.26 into a MIDI controller for Loopy Pro on the M-VAV
 - **MIDI only.** The sound engines aren't compiled in. That frees about half of the code space, and the processor only does MIDI. The sequencers still send the same notes at the same times.
 - **Loopy keeps time.** Loopy is the clock master, and the keyboard follows it from one port.
 - **No Bluetooth support for now: USB and the TRS jack.** Since December 22, the packages on the website come without the Bluetooth controller, the part built from JieLi's files, like DnBOX's own packages. The firmware is the same, and the BLUETOOTH menu shows NO IMAGE. Bluetooth is on the roadmap.
+
+## 1.0.19
+
+**What changed**
+
+- **Flashing clips no longer flicker.** A clip that Loopy flashes, waiting to start or to stop, shows as a dashed ring that blinks once a beat, on the screen and on the pads. Before, it jumped between its colour and an empty cell about 5 times a second.
+- **Recording and recorded clips look as they are.** A clip that records shows as recording: REC in the strip, and the recording ring. A clip with a recording that doesn't play keeps its centre dot.
+- **The clip rows stay put when you play high.** A note from the keys between A#6 and G7 goes to Loopy one octave lower, whether it comes from a raised octave, CHORD or the arp. The TRS jack gets every note as played. The ports, the channels and the setup in Loopy are the same.
+- **SCALE, CHORD and ARP at a long press.** A long press (0.6 s) turns the mode on or off, without its page, and the screen says so. A short press opens or closes the page, when you let go. Each button is lit while its mode is on.
+- **The modes stay on.** SCALE, CHORD, ARP and LATCH stay as they were when you go to the drum machine and come back.
+- **PATCH is the way out of every screen.** It closes a SCALE, CHORD or ARP page too. With a GLOBE menu open, it closes the menu first.
+- **K8 is RATE on the ARP page.** Turn it for the arp's rate, with no field to pick first.
+- **< and > are Loopy's undo and redo** when no page and no menu is open, like PATCH + SEQ REC and PATCH + SEQ PLAY.
+
+**Why**
+
+- In the owner's videos, flashing clips flickered, and a recording clip looked like a red clip that plays. He asked for a stopped clip with a recording to keep its dot.
+- Playing the arp with its octaves up moved Loopy's clips down a row, until Loopy or the keyboard restarted. Loopy reads notes 94 to 97 on LOOP.Y Control as the APC40's bank arrows, on any channel.
+- The owner asked for a quick way to switch the modes, a light that shows what's on, modes that stay on, one way out of every screen, a knob for the arp's rate, and undo and redo under the arrows.
+
+**How it works**
+
+- A message that repeats a cell's state changes nothing, and a flash's lit and dark phases may be up to 320 ms long. A steady red now means recording, except in a column whose own colour is red, where it still means the clip plays.
+- Loopy sends the same darkest shade for an empty slot and for a stopped clip, so the keyboard remembers the clips it saw play or record: until the cell goes dark, Loopy shows a new page, the USB link ends, or a double press on the pad deletes the clip.
+- Notes 94 to 103 (the APC40's arrows, SHIFT, TAP TEMPO, NUDGE, SESSION and BANK) from the keys go out 12 lower, note-offs too.
+- The three buttons' lights come from the modes, in Loopy mode only. A PATCH press with another button, like undo or redo, closes nothing.
+- < sends note 112 and > note 113 on channel 16, as PATCH + SEQ REC and PATCH + SEQ PLAY do. On a page the arrows still step the field, and in a menu they still move in it.
+
+**Checked**
+
+- 28 host tests of the parts that changed: PASS. 5 of them are new or have new checks: the flash, recording and the dot, the fold, a long and a short press, the lights for every mode and button, the modes across the drum machine, PATCH, K8, and the arrows.
+- Compiled for the MIDI-only and the screen version: no errors or warnings. Applied to a clean DnBOX 0.0.26: 98 files, none different.
+- The simulator, built from 1.0.19, starts and shows 1.0.19.
+- On the website since December 24, 2026, on the owner's OK.
+
+<details>
+<summary><b>Technical log</b></summary>
+
+**Source**
+
+- Built from [`5e4529f`](https://github.com/tzrmes-max/TzR-Flows/commit/5e4529f), on DnBOX 0.0.26 ([`94197fc`](https://github.com/gobbajogger/DnBOX/commit/94197fc839b00aff47b98ca02f3c6396e4a6eabf)), with this version's patch (98 files).
+- 5 files of the firmware's source, +194 −31 lines. Tests: 6 files, +489 −7.
+
+**Files**
+
+- `firmware/src/app/main_fm1.c` (+136 −13): `tzr_ck_fold()` in `ck_send()` and `ck_q_run()`. In `ck_controls()`: the long press (`CK_LONG_MS`, `ck_lp_t`, `ck_lp_pend`), the page on release, PATCH (`ck_patch_st`), K8 as `CK_E_RATE` on the ARP page, and < > through `smk_clip_history_button()` (`ck_hist_on`). `smk_ck_stage_on()`. At clip mode exit, `ck.on` and LATCH stay.
+- `firmware/src/app/plat_fm1.c` (+9): `plat_leds()` lights SCALE, CHORD and ARP from `smk_ck_stage_on()` in clip mode.
+- `firmware/src/app/smk_apc40.h` (+32 −16): a repeated cell state changes nothing, and the flash phases.
+- `firmware/src/app/tzr_loopy_screen.h` (+16 −1): recording from steady red, and `TZR_CELL_HAS_CLIP` for the recorded dot.
+- `firmware/src/app/tzr_brand.h` (+1 −1): `TZR_VERSION` is `"1.0.19"`.
+- `tests/host/smk_clip_knob_test.c` (+259 −1): K13 to K18. `tests/host/tzr_stage_leds_test.py` (new): `plat_leds()` in 320 cases. `tests/host/tzr_loopy_rec_test.c` and `tzr_loopy_screen_test.c`: the flash, recording and the dot. `tests/host/clip_key_project_reset_test.py`: stubs for the TRS jack and the fold.
+- `BEHAVIOR.md`: CLP-52, CLP-60, CLP-75 and CLP-76.
+
+**Outside the firmware** (in this repository only)
+
+- `tools/simulator/page_template.html`: the keys and menus lines for 1.0.19.
+- `web/requests.html`: 1.0.19 is done on the roadmap. `web/RELEASED`: 1.0.19.
+
+**Packages**
+
+Built by the owner with the JieLi tools (Windows, WSL Ubuntu) from `loopy-flow-1.0.19-build.sh`, without the Bluetooth controller. Checked after upload: each package's product name, no Bluetooth controller, and the version inside it (`1.0.19`, and `1.0.19 SC` in SCRNCAST).
+
+- `LOOP.Y-Flow-1.0.19-SMK37-Elite-midi-only.fwsc`: SMK-37 Elite_900, 651,732 bytes.<br>SHA-256 `16a1179b3dc0feaa1d3df940028ae71b9dc6eb1a7c47f01fde6e16012af6a55b`
+- `LOOP.Y-Flow-1.0.19-SMK37-Pro-midi-only.fwsc`: SMK-37 Pro_900, 651,730 bytes.<br>SHA-256 `520f3880913d8080570b434a412aae3157cafb28d138086528d0ef733ea2e111`
+- `LOOP.Y-Flow-1.0.19-SMK37-Elite-SCRNCAST.fwsc`: SMK-37 Elite_900, 651,732 bytes.<br>SHA-256 `7ad0fb9638c10c9ada4fc38f57d1cf3de7b33db4c497b9c8b64cefc39a3361bf`
+
+</details>
 
 ## 1.0.18 (in testing)
 
