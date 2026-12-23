@@ -72,6 +72,7 @@ static void apc_out(uint32_t m) {
     else if ((st & 0xf0u) == 0x80u) { off[note]++; ch_off[note] = (int)(st & 15u); }
 }
 static void apc_note(uint32_t n, uint32_t v) { (void)n; (void)v; }
+static void smk_trs_put(uint32_t m) { (void)m; }   /* LOOP.Y Flow: the TRS jack (smk_trs_out.c) */
 static uint32_t ck_human(uint32_t h, uint32_t seed, uint32_t vel, uint32_t *late) {
     (void)h; (void)seed; *late = human_delay; return vel;
 }
@@ -177,7 +178,11 @@ def main():
     if 'static uint32_t ck_clip_live[4];' not in src:
         raise ValueError('CLIP KEYS live bitmap absent')
     functions = [source_window(src, n) for n in FUNCTIONS]
-    body = PRELUDE + '\nstatic uint32_t ck_clip_live[4];\n' + '\n\n'.join(functions) + TAIL
+    # LOOP.Y Flow 1.0.19: ck_send and ck_q_run fold the APC40 button notes (tzr_ck_fold, before ck_send)
+    fold = re.search(r'#define TZR_CK_ARROW_LO .*?\n\}\n', src, re.S)
+    if not fold:
+        raise ValueError('tzr_ck_fold: missing production C function')
+    body = PRELUDE + fold.group(0) + '\nstatic uint32_t ck_clip_live[4];\n' + '\n\n'.join(functions) + TAIL
     with tempfile.TemporaryDirectory(prefix='x0x37-ckreset-') as d:
         cpath, binary = Path(d, 'ck_reset.c'), Path(d, 'ck_reset')
         cpath.write_text(body, encoding='utf8')

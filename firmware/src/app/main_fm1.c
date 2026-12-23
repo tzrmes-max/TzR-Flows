@@ -294,6 +294,14 @@ static volatile uint32_t tzr_ticks, tzr_anchor, tzr_loop_len, tzr_rec_t0, tzr_re
 static volatile uint8_t tzr_run = 1u;
 static volatile uint32_t tzr_stop_at;
 static volatile uint8_t tzr_rec, tzr_rec_first, tzr_rec_gone;
+/* LOOP.Y Flow 1.0.19 (owner, 22.12.2026: a clip with a recording that does not play must show it): bit n: cell n holds a
+ * clip. Loopy sends the same darkest shade for an empty slot and for a clip that does not play (BEHAVIOR.md LIM-03), so
+ * the keyboard remembers a cell that it saw play or record, until the cell goes dark, a new page comes (a snapshot), the
+ * link ends, or a double press on its pad (Loopy deletes the clip). A clip deleted on the iPad keeps the mark until then. */
+static volatile uint64_t tzr_has_clip;
+static volatile uint8_t tzr_del_note = 0xFFu;          /* the cell of the last double press, and when (ms) */
+static volatile uint32_t tzr_del_ms;
+#define TZR_DOUBLE_PRESS_MS 400u
 static uint8_t tzr_toast, tzr_toast_idx, tzr_toast_cc, tzr_toast_val, tzr_toast_bank, tzr_fader_bank;
 static uint8_t tzr_keys_ch = 2u, tzr_fader_val[4];
 static uint32_t tzr_toast_until;
@@ -325,6 +333,7 @@ static void smk_apc_burst_close(void)
         return;
     if (smk_apc40_burst_finish(apc_led_velocity, apc_led_channel, &apc_burst_mask,
                                &apc_burst_count)) {
+        tzr_has_clip = 0u;                         /* 1.0.19: a new page: its clips are not known yet */
         apc_layout_locked = 0u;
         apc_layout_pending = 1u;
         apc_layout_deadline = fm1_ms;
@@ -347,10 +356,26 @@ static void apc_own(uint32_t bit)
     apc_link_host |= (uint8_t)(1u << apc_in_ble);   /* CLP-80: this link has a Loopy host */
     apc_ble_owned = (apc_ble_owned & ~((uint64_t)1u << bit)) | (uint64_t)apc_in_ble << bit;
 }
+/* LOOP.Y Flow 1.0.19: bit n: cell n's own colour is red. Loopy sends a clip that does not play (and an empty slot) as
+ * the darkest shade of its colour, and a clip that records as steady red: in a red column, red is also the colour
+ * of a clip that plays, so only there a steady red is not a recording (tzr_cell_state, TZR_CELL_HOME_RED). */
+static volatile uint64_t tzr_home_red;
+static uint8_t tzr_home_flag(uint8_t note)
+{
+    return (uint8_t)(((tzr_home_red >> note) & 1u) ? TZR_CELL_HOME_RED : 0u);
+}
 void smk_apc_led_set(uint8_t note, uint8_t type, uint8_t velocity)
 {
     if (note >= SMK_APC40_CLIP_COUNT)
         return;
+    velocity &= 0x7Fu;
+    if (smk_clip_idle_shade(velocity) || tzr_white_idle(velocity)) {    /* 1.0.19: the cell's own colour */
+        uint64_t bit = (uint64_t)1u << note;
+        if (tzr_red565(APC40_LCD565[tzr_idle_full(velocity)]))
+            tzr_home_red |= bit;
+        else
+            tzr_home_red &= ~bit;
+    }
     apc_own(note);
     if (apc_burst_count && fm1_ms - apc_burst_last_ms > SMK_APC40_BURST_GAP_MS)
         smk_apc_burst_close();
@@ -642,6 +667,7 @@ static uint8_t smk_apc_link_clear(uint8_t ble)
     uint64_t m = ble ? apc_ble_owned : ~apc_ble_owned;
     apc_link_host &= (uint8_t)~(1u << ble);       /* CLP-80: this link has no Loopy host now */
     smk_apc40_cells_clear_mask(apc_led_velocity, apc_led_channel, apc_cell_flags, apc_cell_tick, m);
+    tzr_has_clip &= ~m;                            /* 1.0.19: the clips that link showed */
     if ((m >> APC_OWN_PLAY) & 1u)
         apc_play_feedback = 0u;
     if ((m >> (APC_OWN_PLAY + 1u)) & 1u)
@@ -740,7 +766,8 @@ uint8_t smk_clip_lcd_draw(uint32_t w, uint32_t h)
     for (note = 0; note < SMK_APC40_CLIP_COUNT; note++) {
         s.vel[note] = apc_led_velocity[note];
         s.ch[note] = apc_led_channel[note];
-        s.flags[note] = (uint8_t)(apc_cell_flags[note] & SMK_APC40_CELL_QUEUED);
+        s.flags[note] = (uint8_t)((apc_cell_flags[note] & SMK_APC40_CELL_QUEUED) | tzr_home_flag(note) |
+                                  (((tzr_has_clip >> note) & 1u) ? TZR_CELL_HAS_CLIP : 0u));
     }
     for (pad = 0; pad < SMK_APC40_PAD_COUNT; pad++) {
         uint8_t n = smk_apc40_note_for_pad_view(apc_cols, apc_rows, apc_origin_col,
@@ -801,7 +828,8 @@ static void tzr_rec_track(void)
     uint32_t now = tzr_ticks, t0 = now;
     for (n = 0; n < SMK_APC40_CLIP_COUNT; n++) {
         uint8_t v = apc_led_velocity[n] & 127u;
-        uint8_t st = tzr_cell_state(v, APC40_LCD565[v], apc_led_channel[n], apc_cell_flags[n]);
+        uint8_t st = tzr_cell_state(v, APC40_LCD565[v], apc_led_channel[n],
+                                    (uint8_t)((apc_cell_flags[n] & SMK_APC40_CELL_QUEUED) | tzr_home_flag(n)));
         uint64_t bit = (uint64_t)1u << n;
         if (!v || !tzr_red565(APC40_LCD565[v]))
             tzr_red_was &= ~bit;
@@ -809,6 +837,11 @@ static void tzr_rec_track(void)
             tzr_red_was |= bit;
             tzr_red_at[n] = (uint16_t)now;
         }
+        if (!v)
+            tzr_has_clip &= ~bit;                   /* 1.0.19: a dark cell holds no clip */
+        else if ((st == TZR_CELL_PLAY || st == TZR_CELL_REC) &&
+                 !(n == tzr_del_note && fm1_ms - tzr_del_ms < 2u * TZR_DOUBLE_PRESS_MS))
+            tzr_has_clip |= bit;                    /* it plays or records: it holds a clip (not just deleted) */
         if (st == TZR_CELL_REC) {
             uint32_t at = now - (uint16_t)((uint16_t)now - tzr_red_at[n]);
             if (!rec || (int32_t)(at - t0) < 0)
@@ -1508,7 +1541,8 @@ static void smk_wheels(void)
  *   down / up, as ALGORITHM. A held arrow repeats. Action rows do not run. ck_controls masks < and > then
  *   (smk_ck_knobs_owned is 0), so one press gives one step (CLP-27).
  * - No menu, clip mode off: one detent of SELECT back / forward for each press (the page), as on the other
- *   SMK-37 Pro ports. Clip mode, no menu: smk_arrows does nothing; the clip keys page takes < and > (CLP-76).
+ *   SMK-37 Pro ports. Clip mode, no menu: smk_arrows does nothing; the clip keys page takes < and > (CLP-76),
+ *   and with no page ck_controls makes them Loopy's undo and redo (LOOP.Y Flow 1.0.19, CLP-52).
  *   In clip mode < and > never move the Loopy viewport: Loopy does not report clips outside its 8x5 APC box,
  *   so a legal move cannot be known, and moves to empty areas broke the pad map.
  * - HOME held (SELECT is the tempo): nothing. */
@@ -1579,11 +1613,25 @@ static uint8_t ck_qt[CK_QN], ck_qn;
 static uint32_t ck_strum_keep[4];
 static uint32_t ck_clip_live[4];
 static void ck_q_run(uint32_t only);
+/* LOOP.Y Flow 1.0.19 (23.12.2026, the owner's report): Loopy reads notes 94-97 on LOOP.Y Control as the
+ * APC40's arrows (BANK UP, DOWN, RIGHT, LEFT) on the keys' channel too. An ARP octave up turned a held B5 into B6
+ * (95, BANK DOWN), and Loopy moved its clips down a row until it or the keyboard restarted. The APC40's other
+ * buttons above them, 98-103 (SHIFT, TAP TEMPO, NUDGE - and +, SESSION, BANK), get the same: a key note 94-103
+ * (A#6-G7) goes to Loopy one octave lower (A#5-G6), whatever made it (a raised octave, CHORD, ARP, HUMAN). Its
+ * note-off goes the same way, as every key note passes here or in ck_q_run. The TRS jack gets the note as played.
+ * The buttons below 94 that sit in the keybed's range are not read on the keys' channel (CLIP KEYS CH 9-15). */
+#define TZR_CK_ARROW_LO 94u
+#define TZR_CK_ARROW_HI 103u
+static inline uint32_t tzr_ck_fold(uint32_t st, uint32_t d1)
+{
+    uint32_t t = st & 0xF0u;
+    return (t == 0x80u || t == 0x90u || t == 0xA0u) && d1 >= TZR_CK_ARROW_LO && d1 <= TZR_CK_ARROW_HI ? d1 - 12u : d1;
+}
 __attribute__((minsize)) static void ck_send(uint32_t st, uint32_t d1, uint32_t d2)
 {
     if ((st & 0xF0u) == 0x80u)
         ck_q_run(d1 + 1u);                          /* a note-off never goes before its note-on */
-    apc_out((st >> 4) | st << 8 | d1 << 16 | d2 << 24);
+    apc_out((st >> 4) | st << 8 | tzr_ck_fold(st, d1) << 16 | d2 << 24);   /* 1.0.19: no APC arrows */
     if (st < 0xF0u && (st & 0x0Fu) == ck.ch)       /* Tzr Flows: the keybed's channel to the TRS jack too */
         smk_trs_put((st >> 4) | st << 8 | d1 << 16 | d2 << 24);
 }
@@ -1616,7 +1664,7 @@ CK_FN static void ck_q_run(uint32_t only)
     for (i = j = 0; i < ck_qn; i++) {
         e = ck_qe[i];
         if (only ? only > 0xFFu || (e & 127u) + 1u == only : ck_q_due(ck_qt[i], fm1_ms)) {
-            apc_out(9u | (0x90u | ck.ch) << 8 | (e & 127u) << 16 | (e >> 7) << 24);
+            apc_out(9u | (0x90u | ck.ch) << 8 | tzr_ck_fold(0x90u, e & 127u) << 16 | (e >> 7) << 24);   /* no arrows */
             smk_trs_put(9u | (0x90u | ck.ch) << 8 | (e & 127u) << 16 | (e >> 7) << 24);   /* Tzr Flows: TRS too */
             continue;
         }
@@ -2077,8 +2125,25 @@ int smk_ck_smc_nav(uint8_t note)
 /* knobs 2-5 of each stage (CLP-63): the field (CK_E_*), CK_NE = none */
 static const uint8_t CK_KNOB[3][4] = {{CK_E_ROOT, CK_E_SCALE, CK_E_SNAP, CK_NE}, {CK_E_CHORD, CK_E_INV, CK_NE, CK_NE},
                                       {CK_E_ORD, CK_E_RATE, CK_E_OCT, CK_E_GATE}};
-/* A stage press opens or closes its page. Knob 2 picks a field, knob 3 and < > change its value.
- * The ON field controls the stage. Knobs 4-8 keep their direct assignments when a page is open. */
+/* LOOP.Y Flow 1.0.19 (23.12.2026, the owner's request): a long press (0.6 s, as KNOB BANK and FADER BANK)
+ * on SCALE, CHORD or ARP turns it ON or OFF without its page; a short press opens or closes the page, now when it
+ * is let go. ARP pressed while NOTE REPEAT is held stays LATCH. The three buttons are lit while ON
+ * (smk_ck_stage_on, ui.c leds). */
+#define CK_LONG_MS 600u
+static uint32_t ck_lp_t[3];
+static uint8_t ck_lp_pend;                                  /* bit i: stage i went down, not long and not let go yet */
+/* LOOP.Y Flow 1.0.19 (24.12.2026, the owner's request): PATCH is the one way out of every screen. Let go with no other
+ * button pressed meanwhile (PATCH + SEQ REC / SEQ PLAY are Loopy's undo and redo), it closes a SCALE, CHORD or ARP page
+ * when no menu is on the screen; a menu closes first (ui.c, B_HOME). Bit 0: PATCH down, bit 1: not alone. */
+static uint8_t ck_patch_st;
+/* LOOP.Y Flow 1.0.19 (24.12.2026, the owner's request): with no page and no menu, < is Loopy's undo and > its redo,
+ * as PATCH + SEQ REC and PATCH + SEQ PLAY (smk_clip_history_button: note on at the press, note off at the release).
+ * On a page < and > step the field, in a menu they move in it, as before. Bits 5 (<) and 6 (>): the note is on. */
+static uint8_t ck_hist_on;
+uint8_t smk_ck_stage_on(void) { return (uint8_t)(clip_grid_mode ? ck.on & 7u : 0u); }
+/* A stage press opens or closes its page; PATCH closes it too. Knob 2 picks a field, knob 3 and < > change its value.
+ * The ON field controls the stage. Knobs 4-8 keep their direct assignments when a page is open: on the ARP page
+ * K8 is RATE (LOOP.Y Flow 1.0.19). */
 CK_FN static void ck_controls(void)
 {
     CK_BASE;
@@ -2094,6 +2159,16 @@ CK_FN static void ck_controls(void)
     cp->btn_prev = (uint8_t)cur;
     if (!own)
         press &= ~0x60u;                                    /* a menu: < and > belong to smk_arrows */
+    for (i = 0; i < 2u; i++) {                              /* no page: < undo, > redo */
+        uint32_t b = 0x20u << i;
+        if ((press & b) && !(cp->pg & 3u)) {
+            ck_hist_on |= (uint8_t)b;
+            (void)smk_clip_history_button(i ? B_PLAY : B_REC, 1u, 1u);
+        } else if ((rel & b) && (ck_hist_on & b)) {
+            ck_hist_on &= (uint8_t)~b;
+            (void)smk_clip_history_button(i ? B_PLAY : B_REC, 0u, 0u);
+        }
+    }
     if (press & 8u)
         cp->fl &= (uint8_t)~CK_F_NRUSED;
     if ((press & 4u) && (cur & 8u)) {                       /* NOTE REPEAT + ARP: LATCH */
@@ -2101,7 +2176,34 @@ CK_FN static void ck_controls(void)
         cp->fl |= CK_F_NRUSED;
         ui_say("LATCH", cp->fl & CK_F_LATCH ? " ON" : " OFF");
     }
-    cp->pg = (uint8_t)ck_page_press(cp->pg, press, cur);
+    ck_lp_pend |= (uint8_t)(press & ((cur & 8u) ? 3u : 7u));   /* (ARP with NOTE REPEAT held is LATCH, above) */
+    for (i = 0; i < 3u; i++) {
+        uint32_t bit = 1u << i;
+        if (press & bit)
+            ck_lp_t[i] = fm1_ms;
+        if (!(ck_lp_pend & bit))
+            continue;
+        if ((cur & bit) && fm1_ms - ck_lp_t[i] >= CK_LONG_MS) { /* long: ON or OFF, no page */
+            ck_lp_pend &= (uint8_t)~bit;
+            ck_all_off();
+            cp->on ^= (uint8_t)bit;
+            ui.act_t = fm1_ms;
+            ui_say(ck_nm(CK_MODE_N, i), cp->on & bit ? " ON" : " OFF");
+        } else if (rel & bit) {                             /* short: the page, as before */
+            ck_lp_pend &= (uint8_t)~bit;
+            cp->pg = (uint8_t)ck_page_press(cp->pg, bit, 0u);
+        }
+    }
+    {
+        uint32_t pm = 1u << panel.btn[B_HOME];
+        if (raw & pm)
+            ck_patch_st = (uint8_t)(ck_patch_st | 1u | (raw & ~pm ? 2u : 0u));
+        else if (ck_patch_st) {
+            if (ck_patch_st == 1u && (cp->pg & 3u) && ui.overlay == O_NONE && !ui.help)
+                cp->pg = 0;                                 /* PATCH alone: the page closes */
+            ck_patch_st = 0;
+        }
+    }
     f = cp->pg >> 4;
     st = ck_rpt(own && ck_page_on() ? cur >> 5 & 3u : 0u, press >> 5 & 3u, fm1_ms, &ck_rpt_st);
     if (st) {                                               /* < >: the last field one step down / up */
@@ -2117,7 +2219,7 @@ CK_FN static void ck_controls(void)
     }
     v = (cp->pg & 3u) ? (cp->pg & 3u) - 1u : 3u;
     if (own)
-        for (i = 0; i < NE; i++) {                          /* a stage: knobs 2-5 (knobs 6-8 do nothing) */
+        for (i = 0; i < NE; i++) {                          /* a stage: knobs 2-6, and K8 on the ARP page */
             int32_t d = fm1_enc_take(panel.enc[i]) * panel.dir[i];
             char n[12], t[12];
             if (!d)
@@ -2139,6 +2241,8 @@ CK_FN static void ck_controls(void)
                 continue;
             }
             f = i == 1u ? cp->pg >> 4 : i == 2u ? CK_E_ON : i - 1u < 4u ? CK_KNOB[v][i - 1u] : CK_NE;
+            if (v == 2u && i == 6u)
+                f = CK_E_RATE;                              /* LOOP.Y Flow 1.0.19: K8 is RATE on the ARP page */
             if (f >= CK_NE)
                 continue;
             d += (int32_t)ck_get(f);
@@ -2402,11 +2506,17 @@ CK_FN void smk_ck_poll(void)
     }
     cp->fl = (uint8_t)((cp->fl & ~CK_F_BLE) | ble);
     if (!on) {
-        if (cp->fl & CK_F_ACTIVE) {                          /* clip mode exit: all notes off, the modes off */
+        if (cp->fl & CK_F_ACTIVE) {                          /* clip mode exit: all notes off, the page closes */
             ck_all_off();
-            cp->on = cp->pg = 0;
-        }
-        cp->fl = (uint8_t)(ble | CK_F_NRUSED);               /* (LATCH off) */
+            cp->pg = 0;                                     /* LOOP.Y Flow 1.0.19 (24.12.2026, the owner's request): */
+        }                                                   /* SCALE, CHORD, ARP and LATCH stay for the next entry */
+        cp->fl = (uint8_t)((cp->fl & CK_F_LATCH) | ble | CK_F_NRUSED);   /* LOOP.Y Flow 1.0.19: LATCH stays too */
+        ck_patch_st = 2u;                                    /* (a PATCH held at entry closes nothing) */
+        if (ck_hist_on & 0x20u)                              /* (an undo or redo still held: its note off) */
+            (void)smk_clip_history_button(B_REC, 0u, 0u);
+        if (ck_hist_on & 0x40u)
+            (void)smk_clip_history_button(B_PLAY, 0u, 0u);
+        ck_hist_on = 0;
         cp->ext_seen = (uint8_t)apc_clock_count;
         cp->btn_prev = 0x7Fu;                                /* a button held at entry acts only after its release */
     } else {
@@ -2730,8 +2840,21 @@ CK_FN static void smk_frame(void)
                 uint8_t note = smk_apc40_note_for_pad_view(apc_cols, apc_rows, apc_origin_col,
                                                             apc_origin_row, apc_view, logical);
                 if (note != 0xFFu && apc_led_velocity[note] != 0u) {
+                    static uint8_t last_note = 0xFFu;
+                    static uint32_t last_ms;
                     clip_pad_note[i] = note;
                     apc_note(note, fm1_in.pad_vel[i]);
+                    if (note == last_note && fm1_ms - last_ms < TZR_DOUBLE_PRESS_MS) {   /* 1.0.19: a double press */
+                        uint32_t f = irq_save();
+                        tzr_has_clip &= ~((uint64_t)1u << note);    /* Loopy deletes the clip: no mark */
+                        tzr_del_note = note;
+                        tzr_del_ms = fm1_ms;
+                        irq_restore(f);
+                        last_note = 0xFFu;
+                    } else {
+                        last_note = note;
+                        last_ms = fm1_ms;
+                    }
                 }
             }
             if ((fall & bit) && clip_pad_note[i] != 0xFFu) {

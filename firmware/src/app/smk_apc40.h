@@ -93,13 +93,19 @@ static inline uint8_t smk_apc40_brightness(uint8_t channel, uint8_t phase,
  * SMK_APC40_TOGGLE_TICKS each, the cell is queued: it keeps its color, ignores the
  * flash, and blinks locally once per beat. A Loopy refresh (all off, then all
  * colors) gives only one toggle, so it does not make cells queued.
- * Time is in 16 ms ticks (fm1_ms >> 4), 8 bits per cell. */
+ * LOOP.Y Flow 1.0.19 (owner's videos of 22.12.2026: a clip that Loopy flashed jumped between its colour and an empty
+ * cell about 5 times a second, on the screen and the pads, and the cell never became queued): only a change counts.
+ * A message that repeats the cell's state (the same colour on a lit cell, an off on a dark one) changes nothing: not
+ * the time, not the count, not the colour. A toggle counts only after a short lit phase (SMK_APC40_CELL_HELD), so
+ * two single blinks far apart are not a flash. The phases may be up to 320 ms long (was 256 ms).
+ * Time is in 16 ms ticks (fm1_ms >> 4), 8 bits per cell: the time of the cell's last change. */
 #define SMK_APC40_CELL_OFF 0x01u        /* last message was off */
 #define SMK_APC40_CELL_QUEUED 0x02u
 #define SMK_APC40_CELL_TOGGLE_MASK 0x0Cu
 #define SMK_APC40_CELL_TOGGLE_ONE 0x04u
-#define SMK_APC40_TOGGLE_TICKS 16u      /* 256 ms: off-to-on gap of a flash */
-#define SMK_APC40_QUEUED_END_TICKS 24u  /* 384 ms without a flash ends the queued state */
+#define SMK_APC40_CELL_HELD 0x10u       /* 1.0.19: the off came after a short lit phase: the colour is kept a while */
+#define SMK_APC40_TOGGLE_TICKS 20u      /* 320 ms: the longest phase of a flash (1.0.19; was 256 ms) */
+#define SMK_APC40_QUEUED_END_TICKS 28u  /* 448 ms without a change ends the queued state (1.0.19; was 384 ms) */
 
 /* Apply one clip feedback message. Return 1 when the stored color changed. */
 static inline uint8_t smk_apc40_cell_event(volatile uint8_t velocity[SMK_APC40_CLIP_COUNT],
@@ -108,20 +114,22 @@ static inline uint8_t smk_apc40_cell_event(volatile uint8_t velocity[SMK_APC40_C
                                            volatile uint8_t tick[SMK_APC40_CLIP_COUNT],
                                            uint8_t note, uint8_t ch, uint8_t vel, uint8_t now)
 {
-    uint8_t f, toggles;
+    uint8_t f, toggles, quick;
     if (note >= SMK_APC40_CLIP_COUNT)
         return 0u;
     vel &= 0x7Fu;
+    ch &= 0x0Fu;
     f = flags[note];
+    quick = (uint8_t)((uint8_t)(now - tick[note]) < SMK_APC40_TOGGLE_TICKS);   /* since the cell's last change */
     if (!vel) {
+        if (f & SMK_APC40_CELL_OFF)
+            return 0u;                      /* 1.0.19: an off again: nothing changes */
         /* An off less than SMK_APC40_TOGGLE_TICKS after an on can be the first flash of a
          * queued clip. Keep the color: smk_apc40_cells_age clears it if no on follows. */
-        uint8_t hold = (uint8_t)(!(f & SMK_APC40_CELL_OFF) &&
-                                 (uint8_t)(now - tick[note]) < SMK_APC40_TOGGLE_TICKS);
-        f |= SMK_APC40_CELL_OFF;
+        f = (uint8_t)((f & (uint8_t)~SMK_APC40_CELL_HELD) | SMK_APC40_CELL_OFF | (quick ? SMK_APC40_CELL_HELD : 0u));
         flags[note] = f;
         tick[note] = now;
-        if ((f & SMK_APC40_CELL_QUEUED) || hold)
+        if ((f & SMK_APC40_CELL_QUEUED) || quick)
             return 0u;                      /* flash off phase: keep the color */
         if (!velocity[note])
             return 0u;
@@ -129,22 +137,30 @@ static inline uint8_t smk_apc40_cell_event(volatile uint8_t velocity[SMK_APC40_C
         channel[note] = 0u;
         return 1u;
     }
-    toggles = (uint8_t)(f & SMK_APC40_CELL_TOGGLE_MASK);
-    if ((f & SMK_APC40_CELL_OFF) && (uint8_t)(now - tick[note]) < SMK_APC40_TOGGLE_TICKS) {
-        if (toggles != SMK_APC40_CELL_TOGGLE_MASK)
-            toggles = (uint8_t)(toggles + SMK_APC40_CELL_TOGGLE_ONE);
-    } else if (!(f & SMK_APC40_CELL_QUEUED)) {
-        toggles = 0u;
+    if (!(f & SMK_APC40_CELL_OFF)) {
+        if (velocity[note] == vel && channel[note] == ch)
+            return 0u;                      /* 1.0.19: the same colour again on a lit cell: nothing changes */
+        toggles = 0u;                       /* a new colour: no flash so far (a queued cell stays queued) */
+    } else {
+        toggles = (uint8_t)(f & SMK_APC40_CELL_TOGGLE_MASK);
+        if (quick && (f & SMK_APC40_CELL_HELD)) {    /* a short dark phase after a short lit one: a flash */
+            if (toggles != SMK_APC40_CELL_TOGGLE_MASK)
+                toggles = (uint8_t)(toggles + SMK_APC40_CELL_TOGGLE_ONE);
+        } else if (quick) {
+            toggles = SMK_APC40_CELL_TOGGLE_ONE;     /* after a long lit phase: this can be a flash's first */
+        } else if (!(f & SMK_APC40_CELL_QUEUED)) {
+            toggles = 0u;
+        }
     }
     f = (uint8_t)((f & SMK_APC40_CELL_QUEUED) | toggles);
     if (toggles >= 2u * SMK_APC40_CELL_TOGGLE_ONE)
         f |= SMK_APC40_CELL_QUEUED;
     flags[note] = f;
     tick[note] = now;
-    if (velocity[note] == vel && channel[note] == (uint8_t)(ch & 0x0Fu))
+    if (velocity[note] == vel && channel[note] == ch)
         return 0u;
     velocity[note] = vel;
-    channel[note] = (uint8_t)(ch & 0x0Fu);
+    channel[note] = ch;
     return 1u;
 }
 

@@ -41,6 +41,7 @@ int ui_boot_flash_busy(void) { return 0; }
 #define SMK_BTN_KNOB_BANK 0
 #define SMK_BTN_FADER_BANK 1
 #define SMK_BTN_LEFT 2
+#define SMK_BTN_RIGHT 3   /* (LOOP.Y Flow 1.0.19: > for redo, K18) */
 static volatile uint32_t fm1_ms;
 uint32_t plat_ms(void) { return fm1_ms; }
 static uint8_t bt_up, bt_notify;   /* the Bluetooth link (ble.c gives it each poll) */
@@ -91,7 +92,9 @@ static void irq_restore(uint32_t f) { (void)f; }
 static volatile uint8_t ck_start_req;
 void smk_ck_midi_stop(void);
 void smk_inlog(uint32_t src, uint32_t pkt) { (void)src; (void)pkt; }
-void smk_trs_put(uint32_t pkt) { (void)pkt; }   /* Tzr Flows: the TRS jack (smk_trs_out.c) is not in this fixture */
+static uint32_t trs_tx[64];         /* Tzr Flows: what goes to the TRS jack (smk_trs_out.c is not in this fixture) */
+static unsigned trs_tx_n;
+void smk_trs_put(uint32_t pkt) { if (trs_tx_n < 64u) trs_tx[trs_tx_n++] = pkt; }
 #include "apc_b.inc"
 /* ck_a.inc calls production SMC clip popup helpers; this fixture owns MIDI/CC
  * and chord-screen behaviour, not presentation — same stub class as
@@ -103,6 +106,18 @@ static void smc_ui_clip_show(int n, const char *name, const char *value)
     (void)value;
 }
 static void smc_ui_cancel(void) {}
+/* LOOP.Y Flow 1.0.19: < and > call PATCH + SEQ REC / SEQ PLAY's undo and redo (main_fm1.c, outside this fixture) */
+static unsigned hist_on[2], hist_off[2];
+uint8_t smk_clip_history_button(uint8_t button, uint8_t pressed, uint8_t patch_held)
+{
+    unsigned r = button == B_PLAY;
+    (void)patch_held;
+    if (pressed)
+        hist_on[r]++;
+    else
+        hist_off[r]++;
+    return 1u;
+}
 #include "ck_a.inc"
 #include "ck_b.inc"
 static void ck_page_draw(void) {}
@@ -460,6 +475,249 @@ int main(void)
         fm1_in.keys = fm1_in.buttons = 0;
         run(20);
         knob("K12 fresh knob turns resume after project hold", 1);
+    }
+    {   /* K13 (LOOP.Y Flow 1.0.19, 23.12.2026): a key note 94-103 (A#6-G7) goes to Loopy one octave lower,
+         * never as the APC40's arrows or the buttons above them (Loopy read an ARP's B6, 95, as BANK DOWN), and so
+         * does its note-off, through
+         * ck_send and the HUMAN queue (ck_q_run). Other notes go as played; the TRS jack gets every note as played. */
+        unsigned i, u0, b0, arrows = 0, on83 = 0, off83 = 0, on84 = 0, off84 = 0, on93 = 0, ble_arrows = 0, trs95 = 0,
+                 trs96 = 0, on87 = 0, on92 = 0, on104 = 0;
+        uint32_t ch = ck.ch;
+        run(20);
+        fake_tx_n = 0;
+        ble_tx_n = 0;
+        trs_tx_n = 0;
+        u0 = fake_tx_n;
+        b0 = ble_tx_n;
+        ck_send(0x90u | ch, 95u, 100u);                                     /* B6 */
+        ck_send(0x80u | ch, 95u, 0u);
+        ck_qe[0] = (uint16_t)(96u | 90u << 7);                              /* a waiting C7 (HUMAN) */
+        ck_qt[0] = (uint8_t)fm1_ms;
+        ck_qn = 1u;
+        ck_q_run(0x100u);
+        ck_send(0x80u | ch, 96u, 0u);
+        ck_send(0x90u | ch, 93u, 100u);                                     /* A6: no arrow, as played */
+        ck_send(0x80u | ch, 93u, 0u);
+        ck_send(0x90u | ch, 99u, 100u);                                     /* D#7, TAP TEMPO: as D#6 (87) */
+        ck_send(0x80u | ch, 99u, 0u);
+        ck_send(0x90u | ch, 104u, 100u);                                    /* G#7: no APC button, as played */
+        ck_send(0x80u | ch, 104u, 0u);
+        ck_send(0x90u | ch, 103u, 100u);                                    /* G7, BANK: as G6 (91) */
+        ck_send(0x80u | ch, 103u, 0u);
+        run(20);
+        for (i = u0; i < fake_tx_n; i++) {
+            uint32_t st = (fake_tx[i] >> 8) & 0xFFu, n = (fake_tx[i] >> 16) & 0x7Fu, v = fake_tx[i] >> 24;
+            uint32_t on = (st & 0xF0u) == 0x90u && v;
+            if ((st & 0x0Fu) != ch || (st & 0xE0u) != 0x80u)
+                continue;
+            arrows += n >= 94u && n <= 103u;
+            on87 += n == 87u && on;
+            on92 += n == 91u && on;
+            on104 += n == 104u && on;
+            on83 += n == 83u && on;
+            off83 += n == 83u && !on;
+            on84 += n == 84u && on;
+            off84 += n == 84u && !on;
+            on93 += n == 93u && on;
+        }
+        for (i = b0; i < ble_tx_n; i++) {
+            uint32_t n = (ble_tx[i] >> 16) & 0x7Fu;
+            ble_arrows += (((ble_tx[i] >> 8) & 0xE0u) == 0x80u) && n >= 94u && n <= 103u;
+        }
+        for (i = 0; i < trs_tx_n; i++) {
+            trs95 += ((trs_tx[i] >> 16) & 0x7Fu) == 95u;
+            trs96 += ((trs_tx[i] >> 16) & 0x7Fu) == 96u;
+        }
+        printf("K13 USB: arrows %u, 83 on %u off %u, 84 on %u off %u, 93 on %u; Bluetooth arrows %u; TRS 95 %u, 96 %u\n",
+               arrows, on83, off83, on84, off84, on93, ble_arrows, trs95, trs96);
+        check("K13 no key note 94-103 goes to Loopy (USB, Bluetooth)", !arrows && !ble_arrows);
+        check("K13 D#7 (99) goes out as D#6 (87), G7 (103) as G6 (91)", on87 == 1u && on92 == 1u);
+        check("K13 G#7 (104), above the APC40's buttons, goes as played", on104 == 1u);
+        check("K13 B6 (95) goes out as B5 (83), on and off", on83 == 1u && off83 == 1u);
+        check("K13 a waiting C7 (96) goes out as C6 (84), on and off", on84 == 1u && off84 == 1u);
+        check("K13 A6 (93) goes as played", on93 == 1u);
+        check("K13 the TRS jack gets the notes as played", trs95 == 2u && trs96 == 2u);
+    }
+    {   /* K14 (LOOP.Y Flow 1.0.19, 23.12.2026): a long press (0.6 s) on SCALE, CHORD or ARP turns it ON
+         * or OFF with no page; a short press opens or closes the page when it is let go; the buttons are lit while ON;
+         * ARP pressed while NOTE REPEAT is held stays LATCH. */
+        uint8_t on0, fl0;
+        fm1_in.keys = fm1_in.buttons = 0;
+        ck.pg = 0;
+        run(100);
+        on0 = ck.on;
+        fm1_in.buttons |= 1u << panel.btn[B_ARP];
+        run(400);
+        check("K14 ARP held 0.4 s: nothing yet", ck.on == on0 && !(ck.pg & 3u));
+        run(300);
+        check("K14 ARP held 0.7 s: ARP toggles ON/OFF, no page", (ck.on ^ on0) == 4u && !(ck.pg & 3u));
+        fm1_in.buttons &= ~(1u << panel.btn[B_ARP]);
+        run(100);
+        check("K14 the release after a long press opens no page", !(ck.pg & 3u) && (ck.on ^ on0) == 4u);
+        check("K14 the lit buttons follow ON", smk_ck_stage_on() == (ck.on & 7u));
+        fm1_in.buttons |= 1u << panel.btn[B_ARP];
+        run(700);
+        fm1_in.buttons &= ~(1u << panel.btn[B_ARP]);
+        run(100);
+        check("K14 a second long press turns ARP back", ck.on == on0 && !(ck.pg & 3u));
+        tap(B_ARP);
+        check("K14 a short ARP press opens its page, ON unchanged", (ck.pg & 3u) == 3u && ck.on == on0);
+        tap(B_ARP);
+        check("K14 a short press again closes it", !(ck.pg & 3u) && ck.on == on0);
+        fm1_in.buttons |= 1u << panel.btn[B_SEL];
+        run(700);
+        fm1_in.buttons &= ~(1u << panel.btn[B_SEL]);
+        run(100);
+        fm1_in.buttons |= 1u << panel.btn[B_ENV];
+        run(700);
+        fm1_in.buttons &= ~(1u << panel.btn[B_ENV]);
+        run(100);
+        check("K14 SCALE and CHORD long presses toggle their own ON", (ck.on ^ on0) == 3u && !(ck.pg & 3u) &&
+              smk_ck_stage_on() == (ck.on & 7u));
+        fl0 = ck.fl;
+        fm1_in.buttons |= 1u << panel.btn[B_LFO];
+        run(50);
+        fm1_in.buttons |= 1u << panel.btn[B_ARP];
+        run(700);
+        fm1_in.buttons = 0;
+        run(100);
+        check("K14 NOTE REPEAT + ARP is LATCH: no ARP toggle, no page",
+              ((ck.fl ^ fl0) & CK_F_LATCH) && (ck.on ^ on0) == 3u && !(ck.pg & 3u));
+    }
+    {   /* K15 (LOOP.Y Flow 1.0.19, 24.12.2026): SCALE, CHORD, ARP and LATCH stay ON when clip mode is left (the drum
+         * machine) and entered again; the page closes and the notes stop, as before. */
+        uint8_t on1;
+        fm1_in.keys = fm1_in.buttons = 0;
+        run(100);
+        if (!(ck.on & 4u)) {                                  /* ARP ON (a long press) */
+            fm1_in.buttons |= 1u << panel.btn[B_ARP];
+            run(700);
+            fm1_in.buttons = 0;
+            run(100);
+        }
+        if (!(ck.fl & CK_F_LATCH)) {                          /* LATCH on (NOTE REPEAT + ARP) */
+            fm1_in.buttons |= 1u << panel.btn[B_LFO];
+            run(50);
+            fm1_in.buttons |= 1u << panel.btn[B_ARP];
+            run(100);
+            fm1_in.buttons = 0;
+            run(100);
+        }
+        tap(B_ENV);                                           /* the CHORD page open */
+        on1 = ck.on;
+        check("K15 set-up: ARP ON, LATCH on, a page open", (on1 & 4u) && (ck.fl & CK_F_LATCH) && (ck.pg & 3u));
+        clip_grid_mode = 0u;
+        run(100);
+        check("K15 clip mode left: the modes and LATCH stay ON, the page closes, no light",
+              ck.on == on1 && !(ck.pg & 3u) && (ck.fl & CK_F_LATCH) && smk_ck_stage_on() == 0u);
+        clip_grid_mode = 1u;
+        run(100);
+        check("K15 clip mode again: the same modes ON and lit, LATCH on", ck.on == on1 && (ck.fl & CK_F_LATCH) &&
+              smk_ck_stage_on() == (on1 & 7u));
+    }
+    {   /* K16 (LOOP.Y Flow 1.0.19, 24.12.2026): PATCH alone closes a SCALE, CHORD or ARP page; PATCH + SEQ REC (Loopy's
+         * undo) does not; with a menu on the screen PATCH leaves the page (the menu closes first, ui.c). */
+        fm1_in.keys = fm1_in.buttons = 0;
+        ui.overlay = O_NONE;
+        ck.pg = 0;
+        run(100);
+        tap(B_ARP);
+        check("K16 set-up: the ARP page open", (ck.pg & 3u) == 3u);
+        tap(B_HOME);
+        check("K16 PATCH closes the ARP page", !(ck.pg & 3u));
+        tap(B_ENV);
+        tap(B_HOME);
+        check("K16 PATCH closes the CHORD page", !(ck.pg & 3u));
+        tap(B_SEL);
+        check("K16 the SCALE page open", (ck.pg & 3u) == 1u);
+        fm1_in.buttons |= 1u << panel.btn[B_HOME];
+        run(50);
+        fm1_in.buttons |= 1u << panel.btn[B_REC];
+        run(50);
+        fm1_in.buttons = 0;
+        run(100);
+        check("K16 PATCH + SEQ REC (undo) leaves the page open", (ck.pg & 3u) == 1u);
+        ui.overlay = O_LIST;
+        tap(B_HOME);
+        check("K16 a menu on the screen: PATCH leaves the page", (ck.pg & 3u) == 1u);
+        ui.overlay = O_NONE;
+        tap(B_HOME);
+        check("K16 then PATCH closes it", !(ck.pg & 3u));
+        tap(B_HOME);
+        check("K16 PATCH with no page changes nothing here", !(ck.pg & 3u));
+    }
+    {   /* K17 (LOOP.Y Flow 1.0.19, 24.12.2026): K8 is RATE on the ARP page (no CC); on the SCALE page it does nothing;
+         * with no page it sends its CC (117, bank A) and leaves RATE */
+        uint32_t r0, r1, u0, b0, k;
+        int32_t d;
+        fm1_in.keys = fm1_in.buttons = 0;
+        ck.pg = 0;
+        run(50);
+        tap(B_ARP);
+        r0 = ck_get(CK_E_RATE);
+        d = r0 < CK_FMAX[CK_E_RATE] ? 1 : -1;
+        u0 = fake_tx_n; b0 = ble_tx_n;
+        fm1_in.enc_steps[6] = (int16_t)d;
+        run(20);
+        r1 = ck_get(CK_E_RATE);
+        k = cc_in(fake_tx + u0, fake_tx_n - u0, 117u) + cc_in(ble_tx + b0, ble_tx_n - b0, 117u);
+        check("K17 the ARP page: K8 steps RATE, no CC", r1 == (uint32_t)((int32_t)r0 + d) && k == 0u);
+        fm1_in.enc_steps[6] = (int16_t)-d;
+        run(20);
+        check("K17 and back", ck_get(CK_E_RATE) == r0);
+        tap(B_SEL);
+        fm1_in.enc_steps[6] = (int16_t)d;
+        run(20);
+        check("K17 the SCALE page: K8 leaves RATE", (ck.pg & 3u) == 1u && ck_get(CK_E_RATE) == r0);
+        tap(B_SEL);
+        u0 = fake_tx_n; b0 = ble_tx_n;
+        fm1_in.enc_steps[6] = 1;
+        run(20);
+        k = cc_in(fake_tx + u0, fake_tx_n - u0, 117u) + cc_in(ble_tx + b0, ble_tx_n - b0, 117u);
+        check("K17 no page: K8 sends CC 117 and leaves RATE", !(ck.pg & 3u) && k != 0u && ck_get(CK_E_RATE) == r0);
+        if (fake_tx_n > 200u) fake_tx_n = 0;
+        if (ble_tx_n > 200u) ble_tx_n = 0;
+    }
+    {   /* K18 (LOOP.Y Flow 1.0.19, 24.12.2026): with no page and no menu, < is Loopy's undo and > its redo (note on at
+         * the press, note off at the release); on a page they step the field; in a menu they do neither */
+        uint32_t r0;
+        fm1_in.keys = fm1_in.buttons = 0;
+        ui.overlay = O_NONE;
+        ck.pg = 0;
+        run(100);
+        memset(hist_on, 0, sizeof hist_on);
+        memset(hist_off, 0, sizeof hist_off);
+        fm1_in.buttons |= 1u << SMK_BTN_LEFT;
+        run(50);
+        check("K18 < down: undo on", hist_on[0] == 1u && !hist_off[0] && !hist_on[1]);
+        fm1_in.buttons &= ~(1u << SMK_BTN_LEFT);
+        run(50);
+        check("K18 < up: undo off", hist_off[0] == 1u);
+        fm1_in.buttons |= 1u << SMK_BTN_RIGHT;
+        run(50);
+        fm1_in.buttons &= ~(1u << SMK_BTN_RIGHT);
+        run(50);
+        check("K18 >: redo on and off", hist_on[1] == 1u && hist_off[1] == 1u && hist_on[0] == 1u);
+        tap(B_ARP);
+        r0 = ck_get(ck.pg >> 4);
+        fm1_in.buttons |= 1u << SMK_BTN_RIGHT;
+        run(50);
+        fm1_in.buttons &= ~(1u << SMK_BTN_RIGHT);
+        run(50);
+        check("K18 on the ARP page > steps the field, no redo", hist_on[1] == 1u && (ck_get(ck.pg >> 4) != r0 ||
+              r0 == CK_FMAX[ck.pg >> 4]));
+        fm1_in.buttons |= 1u << SMK_BTN_LEFT;
+        run(50);
+        fm1_in.buttons &= ~(1u << SMK_BTN_LEFT);
+        run(50);
+        tap(B_HOME);
+        ui.overlay = O_LIST;
+        fm1_in.buttons |= 1u << SMK_BTN_LEFT;
+        run(50);
+        fm1_in.buttons &= ~(1u << SMK_BTN_LEFT);
+        run(50);
+        ui.overlay = O_NONE;
+        check("K18 a menu on the screen: < is no undo", hist_on[0] == 1u && !(ck.pg & 3u));
     }
     printf("%s %d fail\n", fails ? "FAIL" : "PASS", fails);
     return fails != 0;

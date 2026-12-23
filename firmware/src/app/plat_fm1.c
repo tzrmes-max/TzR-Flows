@@ -182,6 +182,15 @@ void plat_leds(uint32_t buttons, uint32_t keys)
         extern uint8_t smk_kbank_lit(void);
         nl[SMK_BTN_KNOB_BANK] = smk_kbank_lit();    /* LOOP.Y Flow: clip mode knob bank B */
     }
+    {   /* LOOP.Y Flow 1.0.19: in clip mode SCALE, CHORD and ARP are lit only while ON (main_fm1.c) */
+        extern uint8_t smk_clip_mode_on(void), smk_ck_stage_on(void);
+        if (smk_clip_mode_on()) {
+            uint8_t on = smk_ck_stage_on();
+            nl[panel.btn[B_SEL]] = (uint8_t)(on & 1u);
+            nl[panel.btn[B_ENV]] = (uint8_t)((on >> 1) & 1u);
+            nl[panel.btn[B_ARP]] = (uint8_t)((on >> 2) & 1u);
+        }
+    }
     for (i = 0; i < SMK_NLED; i++)
         fm1_led[i] = nl[i];
     smk_keys_lit = keys;

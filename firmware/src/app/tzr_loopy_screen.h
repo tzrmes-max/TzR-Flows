@@ -13,10 +13,13 @@
  * Cells, from what Loopy sends (APC40 mkII velocity = colour, channel = steady, pulse or blink):
  *   no colour            a small dot (no clip there)
  *   the darkest shade    an idle ring in the colour's full shade, dim (an empty slot or a clip that does not
- *                        play: Loopy sends both alike, BEHAVIOR.md LIM-03)
+ *                        play: Loopy sends both alike, BEHAVIOR.md LIM-03). 1.0.19: with a centre dot when the
+ *                        keyboard saw the clip play or record (TZR_CELL_HAS_CLIP): a clip with a recording
  *   white or dark grey   (velocity 3 or 1) the same: the white group's darkest shade in Loopy's rule is white
  *                        (1.0.8: a white column showed as playing, and no recording was a first loop)
  *   red and blinking     recording: a red ring that fills with the loop, a red centre
+ *   red, steady          recording too (1.0.19): Loopy sends a clip that records as steady red (the owner's take of
+ *                        22.12.2026), but not in a column whose own colour is red: there red also plays
  *   blinking             queued: a dashed ring that blinks with the beat
  *   any other colour     playing: a full ring, a centre dot and a dot that goes round with the loop
  * Blinking is Loopy's own flash (SMK_APC40_CELL_QUEUED) or an APC40 blink channel (smk_apc40_is_queued). */
@@ -24,6 +27,12 @@
 #include <stdint.h>
 
 enum { TZR_CELL_NONE, TZR_CELL_IDLE, TZR_CELL_PLAY, TZR_CELL_QUEUED, TZR_CELL_REC };
+/* 1.0.19: a flag for tzr_cell_state, next to SMK_APC40_CELL_QUEUED: the cell's own colour (from its idle shade, which
+ * Loopy sends for a clip that does not play) is red (main_fm1.c tzr_home_red) */
+#define TZR_CELL_HOME_RED 0x80u
+/* 1.0.19: the cell holds a clip, seen playing or recording (main_fm1.c tzr_has_clip): a clip that does not play shows
+ * its centre dot */
+#define TZR_CELL_HAS_CLIP 0x40u
 enum { TZR_TOAST_NONE, TZR_TOAST_KNOB, TZR_TOAST_FADER, TZR_TOAST_MAP };
 
 typedef struct {
@@ -60,6 +69,8 @@ static inline uint8_t tzr_cell_state(uint8_t v, uint16_t c565, uint8_t ch, uint8
         return tzr_red565(c565) ? TZR_CELL_REC : TZR_CELL_QUEUED;
     if (smk_clip_idle_shade(v) || tzr_white_idle(v))
         return TZR_CELL_IDLE;
+    if (tzr_red565(c565) && !(flags & TZR_CELL_HOME_RED))
+        return TZR_CELL_REC;                    /* 1.0.19: Loopy's recording, steady red */
     return TZR_CELL_PLAY;
 }
 /* the screen row (0 = top, Loopy's row 1) of an APC40 note, and the note of a screen row and column */
@@ -156,9 +167,13 @@ static void tzr_loopy_cell(const tzr_loopy_t *s, uint8_t n, float cx, float cy)
         break;
     case TZR_CELL_IDLE:                           /* the full shade of the colour, dim */
         tzr_ring(cx, cy, 9.0f, 2.0f, APC40_LCD565[tzr_idle_full(v)], 110u, 1.0f, 0u);
+        if (s->flags[n] & TZR_CELL_HAS_CLIP)      /* 1.0.19: a clip with a recording that does not play */
+            tzr_disc(cx, cy, 3.0f, APC40_LCD565[tzr_idle_full(v)], 200u);
         break;
     case TZR_CELL_QUEUED:
         tzr_ring(cx, cy, 9.0f, 2.5f, APC40_LCD565[v], s->blink ? 256u : 90u, 1.0f, 8u);
+        if (s->flags[n] & TZR_CELL_HAS_CLIP)      /* 1.0.19: it waits, and it holds a recording */
+            tzr_disc(cx, cy, 3.0f, APC40_LCD565[v], 200u);
         break;
     case TZR_CELL_REC:
         if (s->blink)

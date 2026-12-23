@@ -608,6 +608,7 @@ run apc40-tables sh -c "python3 tools/apc_pad_colors.py --pad-h $OUT/apc40_pad_d
 run smk-clip-idle python3 tests/smk_clip_idle_test.py   # CLP-05: idle clip squares = half of the group full shade
 run smk-clip-idle-pad python3 tests/smk_clip_idle_pad_test.py   # CLP-13: idle clip pads send the full owner level
 run tzr-idle-pads python3 tests/host/tzr_idle_pads_test.py   # LOOP.Y Flow: idle pads glow in the full shade (GLO IDLE PADS)
+run tzr-stage-leds python3 tests/host/tzr_stage_leds_test.py   # LOOP.Y Flow 1.0.19: in Loopy mode SCALE, CHORD and ARP are lit only while ON
 run tzr-midi-mode-names python3 tests/host/tzr_midi_mode_names_test.py   # LOOP.Y Flow: DRUM names in the settings with AUDIO off
 run tzr-loopy-screen sh tests/host/tzr_loopy_screen_test.sh   # LOOP.Y Flow: the Loopy screen (cell rule, PNGs)
 run tzr-loopy-rec sh tests/host/tzr_loopy_rec_test.sh   # LOOP.Y Flow: recording, loop length, CC toast (real clip code)

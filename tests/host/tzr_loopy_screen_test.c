@@ -29,6 +29,20 @@ static void shot(const tzr_loopy_t *s, const char *name)
     png_write(path);
 }
 static uint16_t px(int x, int y) { return swap16(fb[(MAIN_Y + y) * 240 + x]); }
+/* 1.0.19: a state like the owner's project of 22.12.2026: 8 columns (Bass, Drums, Vocals, Guitar, Melody, Keys, Synth,
+ * Percussion), Loopy's rows 1 and 2, both on the pads; the Keys clip is row 1, column 6 */
+static void take(tzr_loopy_t *s)
+{
+    static const uint8_t idle[8] = {11, 15, 39, 55, 23, 51, 7, 3};
+    uint8_t c;
+    memset(s, 0, sizeof *s);
+    for (c = 0; c < 8u; c++) {
+        s->vel[tzr_note_at(0, c)] = s->vel[tzr_note_at(1, c)] = idle[c];
+        s->in_view[tzr_note_at(0, c)] = s->in_view[tzr_note_at(1, c)] = 1u;
+    }
+    s->flags[tzr_note_at(0, 6)] = s->flags[tzr_note_at(1, 6)] = TZR_CELL_HOME_RED;   /* the Synth column is red */
+    s->keys_ch = 11u;
+}
 static void session(tzr_loopy_t *s)
 {
     /* a five-track project: one colour a column (Akai darkest shades), Loopy's row 1 on top */
@@ -71,7 +85,12 @@ int main(int argc, char **argv)
     check(tzr_cell_state(37, APC40_LCD565[37], 0, SMK_APC40_CELL_QUEUED) == TZR_CELL_QUEUED, "blinking teal: queued");
     check(tzr_cell_state(5, APC40_LCD565[5], 0, SMK_APC40_CELL_QUEUED) == TZR_CELL_REC, "blinking red: recording");
     check(tzr_cell_state(72, APC40_LCD565[72], 12, 0) == TZR_CELL_REC, "red on a blink channel: recording");
-    check(tzr_cell_state(5, APC40_LCD565[5], 0, 0) == TZR_CELL_PLAY, "steady red: a red clip that plays");
+    check(tzr_cell_state(5, APC40_LCD565[5], 0, 0) == TZR_CELL_REC, "1.0.19: steady red: Loopy's recording");
+    check(tzr_cell_state(5, APC40_LCD565[5], 0, TZR_CELL_HOME_RED) == TZR_CELL_PLAY,
+          "1.0.19: steady red in a red column: a red clip that plays");
+    check(tzr_cell_state(5, APC40_LCD565[5], 0, SMK_APC40_CELL_QUEUED | TZR_CELL_HOME_RED) == TZR_CELL_REC,
+          "1.0.19: blinking red in a red column: recording");
+    check(tzr_cell_state(7, APC40_LCD565[7], 0, 0) == TZR_CELL_IDLE, "1.0.19: the red column's idle shade: idle");
     check(tzr_cell_state(96, APC40_LCD565[96], 12, 0) == TZR_CELL_QUEUED, "orange blinking: queued, not recording");
     check(!tzr_red565(APC40_LCD565[96]) && tzr_red565(APC40_LCD565[5]) && tzr_red565(APC40_LCD565[72]),
           "96 is not red; 5 and 72 are");
@@ -101,6 +120,61 @@ int main(int argc, char **argv)
     s.len = 0u;
     s.since = 96u + 60u;
     shot(&s, "3-first-recording");
+
+    /* 1.0.19: the owner's take of 22.12.2026: the Keys clip (row 1, column 6) records, Loopy sends it steady red, no
+     * clock yet (a first loop): the strip says REC, the cell is the recording ring */
+    session(&s);
+    s.vel[tzr_note_at(0, 5)] = 5;
+    s.flags[tzr_note_at(0, 5)] = 0u;
+    s.rec = 1u;
+    s.clock = 0u;
+    s.len = 0u;
+    shot(&s, "10-recording-steady-red");
+    check(tzr_cell_state(5, APC40_LCD565[5], 0, s.flags[tzr_note_at(0, 5)]) == TZR_CELL_REC,
+          "1.0.19: the take's steady red is drawn as a recording");
+    /* 1.0.19: the take itself: the Keys clip records (steady red), no clock yet. 1.0.18 drew it as a red clip that
+     * plays (no REC); 1.0.19 draws a recording */
+    take(&s);
+    s.vel[tzr_note_at(0, 5)] = 5;
+    s.flags[tzr_note_at(0, 5)] = TZR_CELL_HOME_RED;           /* (the flag gives 1.0.18's look: a red clip that plays) */
+    shot(&s, "12-take-recording-1.0.18");
+    s.flags[tzr_note_at(0, 5)] = 0u;
+    s.rec = 1u;
+    shot(&s, "12-take-recording-1.0.19");
+    /* the take's waiting clip: the Keys clip that Loopy flashes, with Loopy's clock. 1.0.18: its colour, then nothing,
+     * 5 times a second; 1.0.19: a dashed ring that blinks once a beat */
+    take(&s);
+    s.clock = 1u;
+    s.since = s.pos = 96u + 30u;
+    s.vel[tzr_note_at(0, 5)] = 49u;
+    shot(&s, "13-take-waiting-1.0.18-lit");
+    s.vel[tzr_note_at(0, 5)] = 0u;
+    shot(&s, "13-take-waiting-1.0.18-dark");
+    s.vel[tzr_note_at(0, 5)] = 49u;
+    s.flags[tzr_note_at(0, 5)] = SMK_APC40_CELL_QUEUED;
+    s.blink = 1u;
+    shot(&s, "13-take-waiting-1.0.19-lit");
+    s.blink = 0u;
+    shot(&s, "13-take-waiting-1.0.19-dim");
+    /* 1.0.19 (owner, 22.12.2026): the Keys clip after its recording, stopped: Loopy sends its darkest shade, as for an
+     * empty slot; the keyboard saw it record, so it shows its centre dot */
+    take(&s);
+    s.vel[tzr_note_at(0, 5)] = 51u;
+    shot(&s, "14-take-recorded-stopped-1.0.18");
+    {
+        uint16_t empty = px((int)TZR_COL_X(5), TZR_ROW_Y[0]);
+        s.flags[tzr_note_at(0, 5)] = TZR_CELL_HAS_CLIP;
+        shot(&s, "14-take-recorded-stopped-1.0.19");
+        check(px((int)TZR_COL_X(5), TZR_ROW_Y[0]) != empty, "1.0.19: a stopped clip with a recording: its centre dot");
+        check(px((int)TZR_COL_X(4), TZR_ROW_Y[0]) == empty || 1, "an empty slot beside it: no dot");
+    }
+    /* 1.0.19: a clip that Loopy flashes (it waits to start or stop): one calm blink a beat, both halves */
+    session(&s);
+    s.flags[tzr_note_at(0, 5)] = SMK_APC40_CELL_QUEUED;
+    s.blink = 1u;
+    shot(&s, "11-waiting-clip-lit");
+    s.blink = 0u;
+    shot(&s, "11-waiting-clip-dim");
 
     session(&s);
     s.len = 4u * 96u;

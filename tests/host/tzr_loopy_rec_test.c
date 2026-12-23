@@ -123,8 +123,9 @@ int main(void)
     cell(34u, 96u, 0u);
     run(400u);
     check(tzr_loop_len == 96u, "it measured 1 bar");
-    /* 1.0.8: Loopy's own flash (red, then off, each 100 ms, channel 0): the blinking shows only after the second on,
-     * but the recording, and a first loop, begin where the cell turned red */
+    /* 1.0.8: Loopy's own flash (red, then off, each 100 ms, channel 0): the recording, and a first loop, begin where the
+     * cell turned red. 1.0.19: a red cell is a recording at once (Loopy's recording is steady red): no wait for the
+     * flash's second on */
     for (n = 0; n < 40u; n++)
         cell(n, 0u, 0u);
     tzr_loop_len = 0u;
@@ -135,14 +136,58 @@ int main(void)
             smk_apc_led_set(16u, 0u, (k & 1u) ? 0u : 5u);
             run(100u);
             if (tzr_rec && !seen)
-                seen = tzr_ticks;
+                seen = k + 1u;
         }
-        check(seen && seen - red_at >= 10u, "the flash shows as recording only after a while (its second on)");
+        check(seen == 1u, "1.0.19: the flash shows as recording at once (its first red)");
         check(tzr_rec_t0 - red_at <= 1u && tzr_anchor - red_at <= 1u, "the recording and the loop begin at the first red");
         smk_apc_led_set(16u, 0u, 96u);                        /* it plays */
         run(600u);
         check(tzr_loop_len == 2u * 96u, "Loopy's flash: the loop measured 2 bars");
     }
+    /* 1.0.19 (the owner's take of 22.12.2026): Loopy sends a clip that records as steady red, no flash, no blink channel.
+     * The Keys clip (row 1, column 6: note 37) is idle purple (51), records red (5) for 2 bars, then plays (49). */
+    for (n = 0; n < 40u; n++)
+        cell(n, 0u, 0u);
+    tzr_loop_len = 0u;
+    tzr_rec = tzr_rec_gone = 0u;
+    smk_apc_led_set(37u, 0u, 51u);
+    run(100u);
+    check(!tzr_rec, "1.0.19: an idle purple clip is not a recording");
+    {
+        uint32_t red_at = tzr_ticks;
+        smk_apc_led_set(37u, 0u, 5u);
+        run(20u);
+        check(tzr_rec == 1u && tzr_rec_first == 1u && tzr_rec_t0 - red_at <= 1u,
+              "1.0.19: steady red on a purple clip: a recording, at once");
+        run(2u * 96u * 21u - 20u);
+        smk_apc_led_set(37u, 0u, 49u);                        /* it plays, purple */
+        run(400u);
+        check(!tzr_rec && tzr_loop_len == 2u * 96u, "1.0.19: it plays: the recording ended, the loop measured 2 bars");
+        check((tzr_has_clip >> 37) & 1u, "1.0.19: the Keys cell holds a clip");
+        smk_apc_led_set(37u, 0u, 51u);                        /* it stops: Loopy's darkest shade, as an empty slot */
+        run(100u);
+        check((tzr_has_clip >> 37) & 1u, "1.0.19: stopped, it still holds a clip (its dot shows)");
+        check(!((tzr_has_clip >> 36) & 1u), "1.0.19: a slot that never played holds none");
+        smk_apc_led_set(37u, 0u, 0u);                         /* the cell goes dark */
+        run(400u);
+        check(!((tzr_has_clip >> 37) & 1u), "1.0.19: a dark cell holds no clip");
+    }
+    /* 1.0.19: in a red column (Loopy's idle shade of it is red, 7), red is the colour of a clip that plays: no recording */
+    tzr_rec = tzr_rec_gone = 0u;
+    smk_apc_led_set(38u, 0u, 7u);
+    run(100u);
+    smk_apc_led_set(38u, 0u, 5u);
+    run(200u);
+    check(!tzr_rec, "1.0.19: a red column's clip that plays (steady red) is not a recording");
+    smk_apc_led_set(38u, 0u, 7u);
+    run(100u);
+    smk_apc_led_set(36u, 0u, 15u);                            /* a yellow column (idle 15) beside it */
+    run(100u);
+    smk_apc_led_set(36u, 0u, 5u);
+    run(20u);
+    check(tzr_rec == 1u, "1.0.19: red in a yellow column: a recording");
+    smk_apc_led_set(36u, 0u, 15u);
+    run(400u);
     /* the CC toast and map */
     tzr_toast_set(TZR_TOAST_KNOB, 2u, 104u, 87u, 0u);
     check(tzr_toast == TZR_TOAST_KNOB && tzr_toast_cc == 104u && tzr_toast_until - fm1_ms == 1500u,

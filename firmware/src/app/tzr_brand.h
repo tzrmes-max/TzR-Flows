@@ -11,7 +11,7 @@
 #define TZR_BY "By TzR Flows"
 #endif
 #ifndef TZR_VERSION
-#define TZR_VERSION "1.0.18"
+#define TZR_VERSION "1.0.19"
 #endif
 /* The version as the keyboard shows it (the boot screen, ABOUT). SCRNCAST, the screen version, adds SC (screen cast)
  * next to it; the viewer's HELLO carries TZR_VERSION alone. */
