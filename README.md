@@ -75,7 +75,7 @@ The website, with the installer and the simulator: `sh tools/simulator/build.sh 
 
 LOOP.Y Flow is my thank-you to [Loopy Pro](https://loopypro.com), the DAW that changed my world over the last few years, and to Michael Tyson, its developer. I made it for the wonderful community that has grown around Loopy Pro.
 
-The many hours that went into it were for that community. Thank you, too, to everyone who has already given their own time to it, for free. I'm open to interesting collaborations, and LOOP.Y Flow will keep getting better, for all of us.
+All the work was done with love, and LOOP.Y Flow is offered free to the whole community. The many hours that went into it were for that community. Thank you, too, to everyone who has already given their own time to it, for free. I'm open to interesting collaborations, and LOOP.Y Flow will keep getting better, for all of us.
 
 Missing something? [Ask for it on the roadmap page](https://tzrmes-max.github.io/TzR-Flows/requests/): every request reaches me, and what many of you ask for moves up the list.
 

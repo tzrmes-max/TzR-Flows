@@ -16,6 +16,8 @@
   flasher/index.html  installing with M-Flasher, the desktop app (web/flasher.html)
   mirror/index.html   Screen Mirror, the screen version's side project: what it is and how to use it (web/mirror.html)
   requests/index.html the roadmap, and a form to ask for a feature: it goes by email through FormSubmit (web/requests.html)
+  lab/index.html      the Lab: side projects in development (the Screen Mirror) and demos (web/lab.html); the home page
+                      links to it instead of giving the Screen Mirror a section of its own
   firmware/licenses/  the licenses and notices that go with every package (LICENSE, NOTICE, LICENSING, Apache-2.0,
                       MPL-2.0, the break generator's MIT notice), as text, and a page that lists them
 
@@ -58,15 +60,17 @@ STYLE = """<style>
   .lf-by { display: inline-flex; align-items: center; gap: 7px; margin-inline-start: 10px; font-size: 13px;
     font-weight: 600; color: var(--dim); letter-spacing: .03em; text-decoration: none; vertical-align: middle; }
   .lf-by img { width: 24px; height: 24px; border-radius: 50%; }
-  .lf-next { margin: 14px 0 4px; padding: 12px 16px; border-radius: 14px; border: 1px solid transparent;
-    background: linear-gradient(var(--card), var(--card)) padding-box,
-      linear-gradient(90deg, #ff6a3d, #ff3cc8 52%, #3cc8ff) border-box; }
-  .lf-next b { display: block; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; }
-  .lf-next p { margin: 2px 0 0; color: var(--dim); }
   #go, #stockgo { background: linear-gradient(90deg, #ff6a3d, #ff3cc8); color: #fff; border: 0; border-radius: 10px;
     min-height: 44px; padding: 0 22px; font-weight: 700; }
   .workspace-nav, .lf-hide, #sampleprep, #samplesview, #projectsview, .flow-backup-links,
   details:has(> #bootscreen) { display: none !important; }
+  /* the page keeps to the install steps (23 Dec 2026): no second USB note, no notes about the samples tools or the
+     readback, no second Manual and What's new links (the header has them), and the stock section is the "back" line */
+  [data-t="flowPrepare"], [data-t="flowBackupProof"], [data-t="flowResultHelp"], #stock,
+  p.small:has(> a[data-t="manual"]) { display: none !important; }
+  /* the install's own log shows once it has something in it; the Technical log is the changelog */
+  .lf-installlog:has(> #log:empty) { display: none; }
+  .lf-changes { margin: 14px 0 0; }
   .lf-legal { margin-top: 28px; }
   /* LOOP.Y Flow's packages come without the Bluetooth controller, for USB: no ctl.img box (package_info) */
   #ble { display: none !important; }
@@ -124,9 +128,6 @@ LEGAL = ('<p class="small lf-legal">LOOP.Y Flow by TzR Flows, a modified version
          '<span data-t="license"></span> <a id="repolink" href="' + REPO + '" target="_blank" rel="noopener">'
          'github.com/tzrmes-max/TzR-Flows</a></p>')
 
-NEXT = ("The sound engines aren't in LOOP.Y Flow yet: this release is MIDI-only. A whole project of original analog "
-        "samples is underway for it, and there are many more surprises to come. There's no Bluetooth support for now: LOOP.Y Flow works over USB and the TRS jack.")
-NOTE = '  <div class="lf-next"><b>Coming next</b><p>' + NEXT + '</p></div>\n'
 
 
 # The install's progress: the phase, the percentage and the time left, and what to do when nothing moves. It hears the
@@ -306,8 +307,9 @@ TEXT_EN = {
     "brick": "If the keyboard doesn't start, hold OCT− and OCT+ together for 5 seconds to reach update mode, then "
              "install again here.",
     "bricklink": "Back to the original firmware",
-    "back": "To go back to the M-VAVE firmware, or to another firmware, choose its .fwsc file under Local firmware "
-            "file, above.",
+    "back": "To go back to the M-VAVE firmware, download its .fwsc file from m-vave.com/download, then choose it under "
+            "Local firmware file, above. Another firmware goes the same way.",
+    "techlog": "Install log",
     "noversion": "No packages are published on this site yet. Choose the LOOP.Y Flow .fwsc file under Local firmware "
                  "file, above.",
     "stock2": "Choose the .fwsc file under Local firmware file, above (or drop it there).",
@@ -419,7 +421,6 @@ def installer(catalog, approvals=None):
     page = rep(page, '<link rel="stylesheet" href="../site.css">\n', '<link rel="stylesheet" href="../site.css">\n' + STYLE +
                PROGRESS_STYLE)
     page = rep(page, '<a class="home" href="../">DnBOX</a>', f'<a class="home brand" href="../">{FLOWER}<b>LOOP.Y Flow</b></a><a class="lf-by" href="../tzr/"><img src="../assets/tzr-flows-128.png" alt="" width="24" height="24">By TzR Flows</a>')
-    page = rep(page, '  <p data-t="intro"></p>\n', '  <p data-t="intro"></p>\n' + NOTE)
     page = rep(page, 'href="../manual/" data-t="manual"', f'href="{REPO}#readme" data-t="manual"', 2)
     page = rep(page, 'href="../new/" data-t="whatsnew"', f'href="{REPO}/blob/main/CHANGELOG.md" data-t="whatsnew"', 2)
     page = rep(page, 'href="../history/" data-t="history"', f'href="{REPO}/releases" data-t="history"')
@@ -445,6 +446,11 @@ def installer(catalog, approvals=None):
                + PROGRESS_HTML)
     page = rep(page, '    <p class="small" data-t="flowResultHelp"></p>\n',
                '    <p class="small" data-t="flowResultHelp"></p>\n' + IFSTUCK_HTML)
+    # the Technical log: every version's changes, in the changelog; the install's own log shows when it has lines
+    page = rep(page, '    <details><summary data-t="techlog">Technical log</summary><pre id="log"></pre></details>\n',
+               '    <details class="lf-installlog"><summary data-t="techlog">Install log</summary><pre id="log"></pre></details>\n'
+               '    <p class="small lf-changes"><a href="' + REPO + '/blob/main/CHANGELOG.md" target="_blank" rel="noopener">'
+               "Technical log: every version's changes, from 1.0 to now</a></p>\n")
     page = rep(page, "</body>", PROGRESS_JS + "</body>")
     page = rep(page, "/*CATALOG*/", json.dumps(catalog, separators=(",", ":")))
     if approvals:                                       # the packages the owner published (--firmware)
@@ -506,8 +512,10 @@ def main():
     (out / "tzr").mkdir()
     shutil.copy(SRC / "web" / "tzr_flows.html", out / "tzr" / "index.html")      # TzR Flows: YouTube and Facebook
     shutil.copy(SRC / "web" / "loopy_screen.html", out / "screen" / "index.html")  # the screen viewer (ALPHA)
-    # the guides: installing with M-Flasher, the Screen Mirror (the screen version, a side project), and the roadmap
-    for name, src in (("flasher", "flasher.html"), ("mirror", "mirror.html"), ("requests", "requests.html")):
+    # the guides: installing with M-Flasher, the Screen Mirror (the screen version, a side project), the roadmap, and
+    # the Lab (side projects in development and demos)
+    for name, src in (("flasher", "flasher.html"), ("mirror", "mirror.html"), ("requests", "requests.html"),
+                      ("lab", "lab.html")):
         guide = (SRC / "web" / src).read_text(encoding="utf-8")
         if guide.count("<!--FLOWER-->") != 1:
             raise SystemExit(f"{src}: expected 1 <!--FLOWER-->")

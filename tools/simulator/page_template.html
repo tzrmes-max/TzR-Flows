@@ -38,6 +38,8 @@ canvas{display:block;width:100%;height:auto;border-radius:4px;background:#000}
 .side button,.btn{min-height:42px;border-radius:9px;border:1px solid #0b0b0d;background:linear-gradient(180deg,#45464d,#36373d 55%,#2f3035);color:#ecebe6;font-weight:700;font-size:10.5px;line-height:1.1;letter-spacing:.02em;padding:3px 2px;position:relative;box-shadow:inset 0 1px 0 #5a5b62,0 2px 0 #121215,0 3px 6px -2px #000;transition:transform .06s,box-shadow .06s}
 .side button,.btns .btn.or{background:linear-gradient(180deg,#f06a3c,#d9532a 55%,#c4461f);color:#fff6ef;box-shadow:inset 0 1px 0 #ff9a73,0 2px 0 #6e2510,0 3px 6px -2px #000}
 .side button.dn,.btn.dn{transform:translateY(2px);box-shadow:inset 0 1px 2px #000;filter:brightness(.92)}
+.side button.lk,.btn.lk,.pad.lk{outline:2px solid #ff3cc8;outline-offset:2px}
+.tip{margin:0;font-size:12.5px;line-height:1.45;color:var(--mute)}.tip b{color:#dedbd3}
 .btn.lit::after,.side button.lit::after{content:"";position:absolute;top:5px;left:6px;width:6px;height:6px;border-radius:50%;background:#fff3c4;box-shadow:0 0 4px 1px #ffd36e,0 0 10px #ffb547}
 .knobs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;direction:ltr}
 .knob{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:0;touch-action:none}
@@ -128,6 +130,7 @@ canvas{display:block;width:100%;height:auto;border-radius:4px;background:#000}
   <div class="row">
     <span class="small" id="stat"></span>
   </div>
+  <p class="tip"><b>Two buttons at once:</b> on a touch screen, hold one and press the other with a second finger. With a mouse, right-click a button (Ctrl+click on a Mac) to lock it down, press the other, then click the first again to let go.</p>
 </section>
 
 <section class="loopy" aria-label="Loopy, simulated">
@@ -155,6 +158,7 @@ canvas{display:block;width:100%;height:auto;border-radius:4px;background:#000}
     <li><b>Keys:</b> In Loopy mode they send notes on channel 11. SCALE, CHORD and ARP open their settings, as on the keyboard. CHORD plays chords from the lowest octave (C3 to B3): here the keys start at F3, so chords come from F3 to B3.</li>
     <li><b>Drum pads:</b> Hold FADER BANK to switch the pads between the clips and the drums. Each pad has its own colour and GM note, and sends Note On, aftertouch and Note Off. Here, the top of a pad hits hard and the bottom soft, and dragging up while you hold adds pressure.</li>
     <li><b>Drum machine:</b> Hold KNOB BANK to switch between Loopy mode and the drums. SEQ PLAY starts and stops, the 16 pads are the steps, and a black key picks the drum.</li>
+    <li><b>Two buttons at once:</b> On a touch screen, hold one button and press the other with a second finger. With a mouse, right-click a button (Ctrl+click on a Mac): it stays down, with a pink ring. Press the other button, then click the first one again to let go. For example, in the drum machine, lock BT and press SEQ REC to clear the part on the screen: SCALE says yes, PATCH says no.</li>
     <li><b>Menus:</b> GLOBE opens the settings. K2 moves, K3 changes, and PATCH goes back. MIDI MONITOR is the last row of MIDI + CLOCK.</li>
     <li><b>No sound:</b> This is the MIDI version, like the keyboard: it sends MIDI and makes no sound. The log below shows what it sends.</li>
     <li><b>The Loopy here is a model, not Loopy Pro.</b> It records, plays and stops clips, and sends the keyboard colours, flashes and clock the way Loopy does. You can tap its clips too. SEQ REC does nothing in it.</li>
@@ -177,12 +181,9 @@ let lineBuf = '';
 const cv = $('lcd'), cx = cv.getContext('2d');
 const src = document.createElement('canvas'); src.width = src.height = 240;
 const sx = src.getContext('2d'), id = sx.createImageData(240, 240);
-const big = document.createElement('canvas'), bx = big.getContext('2d');
 function fitLcd() {
   const css = cv.getBoundingClientRect().width || 240, px = Math.max(240, Math.round(css * (window.devicePixelRatio || 1)));
   if (cv.width !== px) { cv.width = cv.height = px; }
-  const k = Math.ceil(px / 240);
-  if (big.width !== 240 * k) { big.width = big.height = 240 * k; }
 }
 new ResizeObserver(fitLcd).observe(cv);
 fitLcd();
@@ -237,9 +238,24 @@ const imports = { env: {
 }};
 
 /* ---- the panel ---- */
+/* A press holds while the pointer is down. With a mouse, a right-click (Ctrl+click on a Mac) locks it down, for two
+   buttons at once, and the next click on it lets go. On a touch screen two fingers do it: a long press never locks. */
 function press(el, fn) {
-  el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) {} el.classList.add('dn'); fn(1, e); });
-  const up = e => { if (!el.classList.contains('dn')) return; el.classList.remove('dn'); fn(0, e); };
+  let skipUp = false;
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (el.classList.contains('lk')) { el.classList.remove('dn', 'lk'); skipUp = true; fn(0, e); return; }
+    if (e.pointerType === 'mouse' && (e.button === 2 || (e.button === 0 && e.ctrlKey))) {
+      el.classList.add('dn', 'lk'); skipUp = true; fn(1, e); return;
+    }
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    el.classList.add('dn'); fn(1, e);
+  });
+  const up = e => {
+    if (skipUp) { skipUp = false; return; }
+    if (el.classList.contains('lk') || !el.classList.contains('dn')) return;
+    el.classList.remove('dn'); fn(0, e);
+  };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   el.addEventListener('contextmenu', e => e.preventDefault());
 }
@@ -503,8 +519,7 @@ function drawLcd() {
     img32[i] = 0xFF000000 | (b | b >> 5) << 16 | (g | g >> 6) << 8 | (r | r >> 5);
   }
   sx.putImageData(id, 0, 0);
-  bx.imageSmoothingEnabled = false; bx.drawImage(src, 0, 0, big.width, big.height);
-  cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.drawImage(big, 0, 0, cv.width, cv.height);
+  cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.drawImage(src, 0, 0, cv.width, cv.height);
 }
 function draw() {
   drawLcd();
