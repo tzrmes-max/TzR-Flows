@@ -44,6 +44,8 @@ The whole guide, a side project of its own: **https://tzrmes-max.github.io/TzR-F
 
 The keyboard shows up as **LOOP.Y Flow SMK37 ELITE**, with two USB MIDI ports: **LOOP.Y Control** and **LOOP.Y Drums**.
 
+Tested in December 2026 with Loopy Pro 2.1, and with 2.0.5, the version before it.
+
 1. Add an **APC40 mkII** controller on **LOOP.Y Control**.
 2. **Synchronization › MIDI Clock Destinations:** LOOP.Y Drums.
 3. Your drum app: MIDI source **LOOP.Y Drums**, channel 10.
