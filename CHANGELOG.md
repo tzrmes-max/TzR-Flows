@@ -8,6 +8,7 @@ LOOP.Y Flow turns DnBOX 0.0.26 into a MIDI controller for Loopy Pro on the M-VAV
 - **92 files against DnBOX 0.0.26:** 36 new and 56 changed. The firmware gained 2,939 lines and lost 249. The tests gained 3,299 lines, including 21 new host tests.
 - **Every version is checked the same way.** It's applied to a clean copy of DnBOX 0.0.26, the locked settings and the original inputs are verified, and the firmware is compiled for the Elite and the Pro. Then the tests for the parts that changed run, and on most versions the full host suite too, about 450 tests. The suite's only failures are 4 or 5 tests that also fail on the original DnBOX, because of the test environment.
 - **Tested on the keyboard before the website.** A new version goes on the website only after it has been tested on the keyboard. The website shows the version in `web/RELEASED`.
+- **Tested with Loopy Pro 2.1 and 2.0.5,** in December 2026: 2.1 is the current version, and 2.0.5 is the one before it.
 - **Built alongside the firmware:** the web installer, the website, and a simulator that runs the firmware's own code in the browser.
 - **A Technical log under each version,** folded: what it was built from, every file and function that changed, the saved test runs, and the packages, with their checksums where they were uploaded.
 
