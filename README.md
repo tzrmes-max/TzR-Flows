@@ -11,7 +11,7 @@ Custom firmware that turns the M-VAVE SMK-37 into a controller for Loopy Pro. By
 
 ## What it does
 
-- **Clips, in sync with Loopy.** The keyboard talks to Loopy Pro as an APC40 mkII. The 16 pads launch and record clips in Loopy's colours. The screen shows all 40 clips as they play, record or wait to start, with a counter for the bars of the loop.
+- **Clips, in sync with Loopy.** The keyboard talks to Loopy Pro as an APC40 mkII. The 16 pads launch and record clips in Loopy's colours. The screen finds the clips in your Loopy project automatically, up to 40, and shows each one as it plays, records or waits to start, with a counter for the bars of the loop.
 - **Keys for your instruments.** Scales, chords and an arpeggiator, with latch. Chords play from the lowest octave, single notes above it. The wheels send pitch bend and modulation (CC 1).
 - **Drum pads.** Hold FADER BANK and the 16 pads become drum pads, each with its own colour and GM note, with velocity and aftertouch.
 - **Drum sequencer.** A built-in step sequencer plays your drum app in time with Loopy's clock, on its own USB port.
@@ -44,7 +44,7 @@ The whole guide, a side project of its own: **https://tzrmes-max.github.io/TzR-F
 
 The keyboard shows up as **LOOP.Y Flow SMK37 ELITE**, with two USB MIDI ports: **LOOP.Y Control** and **LOOP.Y Drums**.
 
-Tested in December 2026 with Loopy Pro 2.1, and with 2.0.5, the version before it.
+Tested in December 2026 with Loopy Pro 2.1 and 2.0.5.
 
 1. Add an **APC40 mkII** controller on **LOOP.Y Control**.
 2. **Synchronization › MIDI Clock Destinations:** LOOP.Y Drums.
