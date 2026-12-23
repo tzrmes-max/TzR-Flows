@@ -106,15 +106,17 @@
   .lf-by { display: inline-flex; align-items: center; gap: 7px; margin-inline-start: 10px; font-size: 13px;
     font-weight: 600; color: var(--dim); letter-spacing: .03em; text-decoration: none; vertical-align: middle; }
   .lf-by img { width: 24px; height: 24px; border-radius: 50%; }
-  .lf-next { margin: 14px 0 4px; padding: 12px 16px; border-radius: 14px; border: 1px solid transparent;
-    background: linear-gradient(var(--card), var(--card)) padding-box,
-      linear-gradient(90deg, #ff6a3d, #ff3cc8 52%, #3cc8ff) border-box; }
-  .lf-next b { display: block; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; }
-  .lf-next p { margin: 2px 0 0; color: var(--dim); }
   #go, #stockgo { background: linear-gradient(90deg, #ff6a3d, #ff3cc8); color: #fff; border: 0; border-radius: 10px;
     min-height: 44px; padding: 0 22px; font-weight: 700; }
   .workspace-nav, .lf-hide, #sampleprep, #samplesview, #projectsview, .flow-backup-links,
   details:has(> #bootscreen) { display: none !important; }
+  /* the page keeps to the install steps (23 Dec 2026): no second USB note, no notes about the samples tools or the
+     readback, no second Manual and What's new links (the header has them), and the stock section is the "back" line */
+  [data-t="flowPrepare"], [data-t="flowBackupProof"], [data-t="flowResultHelp"], #stock,
+  p.small:has(> a[data-t="manual"]) { display: none !important; }
+  /* the install's own log shows once it has something in it; the Technical log is the changelog */
+  .lf-installlog:has(> #log:empty) { display: none; }
+  .lf-changes { margin: 14px 0 0; }
   .lf-legal { margin-top: 28px; }
   /* LOOP.Y Flow's packages come without the Bluetooth controller, for USB: no ctl.img box (package_info) */
   #ble { display: none !important; }
@@ -174,7 +176,6 @@
   </ol>
   <h1 data-t="title">Install LOOP.Y Flow</h1>
   <p data-t="intro"></p>
-  <div class="lf-next"><b>Coming next</b><p>The sound engines aren't in LOOP.Y Flow yet: this release is MIDI-only. A whole project of original analog samples is underway for it, and there are many more surprises to come. There's no Bluetooth support for now: LOOP.Y Flow works over USB and the TRS jack.</p></div>
   <p class="small" data-t="direct"></p>
   <p class="small" data-t="beta"></p>
 
@@ -247,7 +248,8 @@
         install again.</li>
       <li><b>Rather use an app?</b> <a href="../flasher/">Install with M-Flasher</a>, on Windows, macOS or Linux.</li>
     </ul></details>
-    <details><summary data-t="techlog">Technical log</summary><pre id="log"></pre></details>
+    <details class="lf-installlog"><summary data-t="techlog">Install log</summary><pre id="log"></pre></details>
+    <p class="small lf-changes"><a href="https://github.com/tzrmes-max/TzR-Flows/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Technical log: every version's changes, from 1.0 to now</a></p>
   </section>
 
   <p class="small lf-hide"><a href="../breaks/" data-t="breaks">Sample importer: your own break loops</a><br>
@@ -4212,7 +4214,7 @@ Object.assign(TEXT.ja, WORKSPACE_TEXT.en); // Retain all existing Japanese insta
 Object.assign(TEXT.en, {"flow1": "Your browser", "flow2": "Get ready", "flow6": "Done", "flowFirst": "First installation can replace existing working data. Export important projects and back up samples before switching firmware.", "flowPrepare": "Use desktop Chrome or Edge. Connect directly by USB. Close music apps, other editors and extra installer tabs.", "flowBackup": "Back up samples", "flowExport": "Export projects", "flowBackupProof": "Opening the backup tool does not prove that a file was saved. If this installation needs a recovery backup, you must still save and confirm that file before any firmware write.", "flowResultHelp": "Firmware readback and sample restoration are separate results. Development firmware is not hardware-qualified by this installer.", "flowWaiting": "", "flowBusy": "Installation is in progress. Keep USB connected; completion is not confirmed.", "flowComplete": "Firmware application readback completed. Sample restoration is reported separately above.", "flowIncomplete": "Installation is not fully complete. Check the message above and the technical log for the exact result and any sample restoration issues.", "overflow": "MIDI receive overflow. Reconnect before retrying the update.", "badreq": "The keyboard sent an invalid update request. Nothing more was sent. Replug and try again."});
 Object.assign(TEXT.ja, {"flow1": "ブラウザー", "flow2": "準備", "flow6": "完了", "flowFirst": "初回インストールで既存データが置き換わる可能性があります。変更前に重要なプロジェクトとサンプルを保存してください。", "flowPrepare": "PCのChromeまたはEdgeを使い、USBで直接接続し、音楽アプリ、他のエディター、インストーラーの別タブを閉じてください。", "flowBackup": "サンプルのバックアップ", "flowExport": "プロジェクトを書き出す", "flowBackupProof": "バックアップ画面を開いても保存の証明にはなりません。復旧用バックアップが必要な場合は、書き込み前にファイルを保存して確認してください。", "flowResultHelp": "ファームウェアの読み戻しとサンプル復元は別の結果です。このインストーラーは開発版の実機検証を証明しません。", "flowWaiting": "", "flowBusy": "インストール中です。USBを抜かないでください。完了はまだ確認されていません。", "flowComplete": "アプリの読み戻しが完了しました。サンプル復元の結果は上のメッセージで確認してください。", "flowIncomplete": "インストールは完全には完了していません。上のメッセージと技術ログを確認してください。", "overflow": "MIDI受信があふれました。もう一度接続してからやり直してください。", "badreq": "キーボードから不正な更新要求が届きました。送信を止めました。挿し直してやり直してください。"});
 TEXT.ru = { ...TEXT.en, ...WORKSPACE_TEXT.ru };
-Object.assign(TEXT.en, {"title": "Install LOOP.Y Flow", "intro": "Connect your SMK-37 by USB, choose the LOOP.Y Flow file, then install. (Chrome or Edge on a computer, or Chrome on Android.)", "direct": "Connect the USB cable straight to the computer, without a hub. Quit Loopy Pro and other MIDI apps.", "untested": "LOOP.Y Flow is a beta.", "brick": "If the keyboard doesn't start, hold OCT− and OCT+ together for 5 seconds to reach update mode, then install again here.", "bricklink": "Back to the original firmware", "back": "To go back to the M-VAVE firmware, or to another firmware, choose its .fwsc file under Local firmware file, above.", "noversion": "No packages are published on this site yet. Choose the LOOP.Y Flow .fwsc file under Local firmware file, above.", "stock2": "Choose the .fwsc file under Local firmware file, above (or drop it there)."});
+Object.assign(TEXT.en, {"title": "Install LOOP.Y Flow", "intro": "Connect your SMK-37 by USB, choose the LOOP.Y Flow file, then install. (Chrome or Edge on a computer, or Chrome on Android.)", "direct": "Connect the USB cable straight to the computer, without a hub. Quit Loopy Pro and other MIDI apps.", "untested": "LOOP.Y Flow is a beta.", "brick": "If the keyboard doesn't start, hold OCT− and OCT+ together for 5 seconds to reach update mode, then install again here.", "bricklink": "Back to the original firmware", "back": "To go back to the M-VAVE firmware, download its .fwsc file from m-vave.com/download, then choose it under Local firmware file, above. Another firmware goes the same way.", "techlog": "Install log", "noversion": "No packages are published on this site yet. Choose the LOOP.Y Flow .fwsc file under Local firmware file, above.", "stock2": "Choose the .fwsc file under Local firmware file, above (or drop it there)."});
 let lang = "en";
 const t = (k) => TEXT[lang][k] ?? TEXT.en[k] ?? k;
 let lastKey = null, lastArg = "", localKey = null, localArg = "";
