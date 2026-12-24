@@ -2,120 +2,115 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Roadmap and requests · LOOP.Y Flow</title>
-<meta name="description" content="What's coming to LOOP.Y Flow for the M-VAVE SMK-37, and what you asked for. Ask for a feature: no account needed.">
-<link rel="icon" href="../assets/tzr-flows-128.png">
+<meta name="description" content="What's coming next for LOOP.Y Flow, and a form to ask for a feature. No account needed.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:dark;--bg:#0b0b10;--card:#15151d;--line:#272734;--ink:#f2f2f6;--dim:#a6a6b8;--or:#ff6a3d;--mg:#ff3cc8;--cy:#3cc8ff;--ok:#3dd68c;--busy:#ffb23c;--err:#ff5d6c}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:radial-gradient(900px 520px at 0% -8%,#ff3cc824,transparent 62%),radial-gradient(800px 480px at 100% 4%,#3cc8ff1c,transparent 60%),var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-a{color:var(--cy)}
-.wrap{max-width:760px;margin:0 auto;padding:0 18px}
-.grad{background:linear-gradient(90deg,var(--or),var(--mg) 52%,var(--cy));-webkit-background-clip:text;background-clip:text;color:transparent}
-.topbar{position:sticky;top:0;z-index:20;background:rgba(11,11,16,.8);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid #ffffff14}
-.tbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px;padding-top:10px;padding-bottom:10px}
-.parent{display:flex;align-items:center;gap:12px;flex:none}.parent img{width:36px;height:36px;display:block;border-radius:50%}
-.parent::after{content:"";width:1px;height:28px;background:#ffffff26}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);margin-inline-end:auto}
-.brand svg{width:34px;height:34px;flex:none}
-.brand b{display:block;font-size:19px;font-weight:800;line-height:1.1}
-.brand small{display:block;font-size:12.5px;font-weight:600;color:#d4d4e0;letter-spacing:.03em;line-height:1.2}
-.topbar nav{display:flex;gap:16px}
-.topbar nav a{flex:none;color:var(--dim);text-decoration:none;font-size:15px;padding:4px 0}.topbar nav a:hover{color:var(--ink)}
-.side{margin:26px 0 0;font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
-h1{font-size:clamp(34px,8vw,48px);line-height:1.08;margin:4px 0 10px;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px}
-.alpha{display:inline-block;padding:3px 11px;border-radius:99px;font-size:13px;font-weight:800;letter-spacing:.08em;color:#fff;background:var(--err);-webkit-text-fill-color:#fff}
-.lead{margin:0 0 18px;color:var(--dim);font-size:17px}
-.shot{display:block;width:min(100%,420px);margin:6px auto 18px;border-radius:18px;border:1px solid var(--line);box-shadow:0 24px 60px -24px #000}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:14px 0}
-.card h2{margin:0 0 6px;font-size:17px}
-.card p{margin:6px 0 0}
-.card ul{margin:6px 0 0;padding-inline-start:20px}.card li{margin:5px 0}
-h2.sec{margin:28px 0 4px;font-size:22px}
-ol.steps{list-style:none;margin:14px 0;padding:0;counter-reset:s;display:grid;gap:12px}
-ol.steps>li{counter-increment:s;position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 18px 14px 62px}
-ol.steps>li::before{content:counter(s);position:absolute;left:16px;top:14px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--or),var(--mg))}
-ol.steps h3{margin:3px 0 4px;font-size:17px}
-ol.steps p{margin:6px 0 0;color:#d8d8e2}
-.way{margin-top:10px;padding:10px 12px;border-radius:12px;background:#1b1b25;border:1px solid var(--line)}
-.way>b{display:block;color:var(--ink);margin-bottom:2px}
-.way p{margin:4px 0 0}
-.k{display:inline-block;padding:0 7px;border:1px solid #3a3a4a;border-radius:6px;background:#20202b;font-size:13.5px;font-weight:700;letter-spacing:.02em}
-.url{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;overflow-wrap:anywhere;color:var(--ink)}
-.btn{display:inline-flex;align-items:center;min-height:44px;margin-top:10px;padding:0 18px;border-radius:12px;border:0;background:linear-gradient(90deg,var(--or),var(--mg));color:#fff;font-weight:700;text-decoration:none}
-.btn.quiet{background:#20202b;border:1px solid var(--line);color:var(--ink)}
-.warn{border-color:#5a4216;background:#1f1a10}
-.warn h2{color:var(--busy)}
-.small{font-size:14px;color:var(--dim)}
-footer{margin:26px 0 40px}
-.house{display:flex;align-items:center;gap:12px;margin-top:14px;text-decoration:none;color:var(--dim);font-size:14px}
-.house img{width:40px;height:40px;border-radius:50%}
-
-form.req label{display:block;margin:12px 0 0;font-weight:600;font-size:15px}
-form.req label span{font-weight:400;color:var(--dim)}
-form.req input,form.req textarea,form.req select{display:block;width:100%;margin-top:6px;padding:11px 12px;border-radius:12px;border:1px solid #34344a;background:#101017;color:var(--ink);font:inherit;font-size:16px}
-form.req textarea{resize:vertical;min-height:96px}
-form.req ::placeholder{color:#7d7d92}
-form.req .two{display:grid;grid-template-columns:1fr;gap:0 12px}
-@media(min-width:560px){form.req .two{grid-template-columns:1fr 1.4fr}}
-form.req .btn{margin-top:16px;cursor:pointer;font-size:16px}
-form.req .btn:disabled{opacity:.6;cursor:default}
-.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-#req-status{min-height:1.4em;margin:10px 0 0;font-size:14.5px;color:var(--busy)}
-.sent h2{color:var(--ok)}
-.lane h3{margin:8px 0 2px;font-size:17px}.lane p{margin:2px 0 0;color:#d8d8e2}
-.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
-.tag.test{background:#3a2a0a;color:var(--busy)}.tag.plan{background:#0d2a3a;color:var(--cy)}.tag.idea{background:#2e1230;color:var(--mg)}.tag.done{background:#0d2a1c;color:var(--ok)}
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&amp;family=Barlow+Semi+Condensed:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="../flow.css">
+<link rel="icon" href="../assets/tzr-flows-128.png">
 </head>
 <body>
-<header class="topbar">
-  <div class="wrap tbar">
-    <a class="parent" href="../tzr/" aria-label="TzR Flows"><img src="../assets/tzr-flows-128.png" alt="TzR Flows" width="36" height="36"></a>
-    <a class="brand" href="../" aria-label="LOOP.Y Flow, by TzR Flows"><!--FLOWER--><span><b class="grad">LOOP.Y Flow</b><small>By TzR Flows</small></span></a>
-    <nav aria-label="Pages"><a href="../install/">Installer</a><a href="../">Home</a></nav>
-  </div>
+<header class="top">
+<div class="wrap bar">
+<a class="brand" href="../"><img src="../assets/tzr-flows-128.png" alt=""><b>LOOP.Y Flow</b></a>
+<nav class="nav" aria-label="Pages">
+<a href="../">Home</a>
+<a href="../try/">Try it</a>
+<a href="../lab/">Lab</a>
+<a href="../requests/" aria-current="page">Requests</a>
+</nav>
+<a class="btn lit sm" href="../install/">Install</a>
+</div>
 </header>
-
-<main class="wrap">
-  <p class="side">LOOP.Y Flow</p>
-  <h1><span class="grad">Roadmap &amp; requests</span></h1>
-  <p class="lead">What's coming next, and what you asked for. Missing something on your SMK-37? Ask for it here. No account needed.</p>
-
-  <form class="card req" id="req" novalidate>
-    <h2>Request a feature</h2>
-    <label>What would you like?<input id="req-what" name="what" required maxlength="120" autocomplete="off" placeholder="For example: scenes on the drum pads"></label>
-    <label>How would you use it?<textarea id="req-how" name="how" maxlength="3000" placeholder="Your setup, and what it would change for you"></textarea></label>
-    <div class="two">
-      <label>Your keyboard<select id="req-kb" name="keyboard"><option>SMK-37 Elite</option><option>SMK-37 Pro</option><option>Other</option></select></label>
-      <label>Email <span>(optional)</span><input id="req-mail" name="email" type="email" autocomplete="email" placeholder="So we can tell you when it's ready"></label>
-    </div>
-    <label class="hp" aria-hidden="true">Leave this empty<input id="req-hp" name="_honey" tabindex="-1" autocomplete="off"></label>
-    <button class="btn" id="req-send" type="submit">Send request</button>
-    <p id="req-status" role="status" aria-live="polite"></p>
-    <p class="small">Every request goes straight to the developer, by email through <a href="https://formsubmit.co">FormSubmit</a>. Your email is only used to answer you. What many of you ask for moves up the roadmap.</p>
-  </form>
-
-  <div class="card sent" id="req-done" hidden>
-    <h2>Thank you!</h2>
-    <p>Your request is on its way to the developer.</p>
-    <button class="btn quiet" id="req-again" type="button">Ask for something else</button>
-  </div>
-
-  <h2 class="sec">On the roadmap</h2>
-  <div class="card lane"><span class="tag done">Done</span><h3>1.0.19</h3><p>A long press turns SCALE, CHORD or ARP on or off, and its button lights while it's on. PATCH closes any screen, &lt; and &gt; are Loopy's undo and redo, and K8 is the arp's rate on its page. The clip rows stay put while you play high, and the bars stop with Loopy's clock.</p></div>
-  <div class="card lane"><span class="tag plan">Planned</span><h3>Bluetooth, like USB</h3><p>There's no Bluetooth support for now. The plan: both ports and the Screen Mirror, without the cable.</p></div>
-  <div class="card lane"><span class="tag idea">Idea</span><h3>Original analog samples</h3><p>Sound engines built from analog samples of our own: a project of its own.</p></div>
-  <div class="card lane"><span class="tag done">Done</span><h3>1.0.17: Screen Mirror ALPHA</h3><p>The keyboard's screen, live on the iPad. <a href="https://github.com/tzrmes-max/TzR-Flows/blob/main/CHANGELOG.md">Every change, version by version</a></p></div>
-
-  <footer>
-    <p class="small">Loopy Pro and SMK-37 are trademarks of their owners.</p>
-    <a class="house" href="../tzr/"><img src="../assets/tzr-flows-128.png" alt="" width="40" height="40"><span>A TzR Flows project</span></a>
-  </footer>
+<style>
+.rtwo{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:56px;align-items:start;margin-top:clamp(48px,6vw,72px)}
+.f{display:flex;flex-direction:column;gap:8px;margin-top:20px}.f>span{font:600 19px/1.2 'Barlow Semi Condensed',sans-serif}.f small{color:var(--mute);font:400 16px/1 Barlow,sans-serif}
+.f input,.f select,.f textarea{width:100%;min-height:50px;padding:12px 14px;border:0;border-radius:8px;background:#121219;box-shadow:inset 0 0 0 1px #2E2E38;color:var(--ink);font:400 18px/1.4 Barlow,sans-serif}.f textarea{min-height:110px;resize:vertical}.f ::placeholder{color:#7C7C8A}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+#req-status{min-height:1.4em;margin:14px 0 0;color:#ffd23c}
+.road{list-style:none;margin:20px 0 0;padding:0}.road li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:16px;padding:20px 0;border-top:1px solid var(--rule)}.road h3{font-weight:600;font-size:24px;line-height:1.15}.road p{margin:6px 0 0;color:var(--dim)}
+@media (max-width:880px){.rtwo{grid-template-columns:minmax(0,1fr)}}@media (max-width:480px){.road li{grid-template-columns:minmax(0,1fr);gap:6px}}
+</style>
+<main class="wrap" style="padding-top: clamp(40px, 6vw, 80px); padding-bottom: clamp(56px, 7vw, 96px)">
+<h1 class="title">Roadmap &amp; requests</h1>
+<p class="lead" style="margin-top: 22px">What's coming next, and what you asked for. Missing something on your SMK-37? Ask for it here. No account needed.</p>
+<div class="rtwo">
+<section class="panel" aria-labelledby="h-ask">
+<form id="req" novalidate>
+<h2 id="h-ask" style="font-weight: 700; font-size: 34px; line-height: 1">Request a feature</h2>
+<label class="f"><span>What would you like?</span><input id="req-what" name="what" required maxlength="120" autocomplete="off" placeholder="For example: scenes on the drum pads"></label>
+<label class="f"><span>How would you use it?</span><textarea id="req-how" name="how" maxlength="3000" placeholder="Your setup, and what it would change for you"></textarea></label>
+<label class="f"><span>Your keyboard</span><select id="req-kb" name="keyboard"><option>SMK-37 Elite</option><option>SMK-37 Pro</option><option>Other</option></select></label>
+<label class="f"><span>Email <small>(optional)</small></span><input id="req-mail" name="email" type="email" autocomplete="email" placeholder="So we can tell you when it's ready"></label>
+<label class="hp" aria-hidden="true">Leave this empty<input id="req-hp" name="_honey" tabindex="-1" autocomplete="off"></label>
+<button class="btn lit" id="req-send" type="submit" style="margin-top: 26px; min-width: 200px">Send request</button>
+<p id="req-status" role="status" aria-live="polite"></p>
+<p style="margin: 6px 0 0; color: var(--mute); font-size: 15px">Every request goes straight to the developer, by email through <a href="https://formsubmit.co">FormSubmit</a>. Your email is only used to answer you. What many of you ask for moves up the roadmap.</p>
+</form>
+<div id="req-done" role="status" hidden>
+<svg viewBox="0 0 120 120" aria-hidden="true" style="display: block; width: 84px"><circle cx="60" cy="60" r="44" fill="none" stroke="#7cf04a" stroke-width="7"></circle><circle cx="60" cy="60" r="9" fill="#fff"></circle></svg>
+<h2 style="margin-top: 22px; font-weight: 700; font-size: 40px; line-height: 1">Thank you!</h2>
+<p style="margin: 12px 0 0; color: var(--dim)">Your request is on its way to the developer.</p>
+<button class="btn dim" id="req-again" type="button" style="margin-top: 24px">Ask for something else</button>
+</div>
+</section>
+<section aria-labelledby="h-road">
+<h2 id="h-road" style="font-weight: 700; font-size: 34px; line-height: 1">On the roadmap</h2>
+<ul class="road">
+<li><span class="st c2"><i></i>Done</span><div><h3>1.0.19</h3><p>A long press turns SCALE, CHORD or ARP on or off, and its button lights while it's on. PATCH closes any screen, &lt; and &gt; are Loopy's undo and redo, and K8 is the arp's rate on its page. The clip rows stay put while you play high, and the bars stop with Loopy's clock.</p></div></li>
+<li><span class="st c4"><i></i>Planned</span><div><h3>Bluetooth, like USB</h3><p>There's no Bluetooth support for now. The plan: both ports and the Screen Mirror, without the cable.</p></div></li>
+<li><span class="st c5"><i></i>Idea</span><div><h3>Original analog samples</h3><p>Sound engines built from analog samples of our own: a project of its own.</p></div></li>
+<li><span class="st c2"><i></i>Done</span><div><h3>1.0.17: Screen Mirror ALPHA</h3><p>The keyboard's screen, live on the iPad.</p></div></li>
+</ul>
+<p style="margin: 20px 0 0"><a href="https://github.com/tzrmes-max/TzR-Flows/blob/main/CHANGELOG.md">Every change, version by version</a></p>
+</section>
+</div>
 </main>
+<footer class="foot">
+<div class="wrap">
+<div class="fgrid">
+<section aria-labelledby="f-thanks">
+<h2 id="f-thanks">Thanks</h2>
+<ul>
+<li><b>Loopy Pro</b>, the looper and DAW that LOOP.Y Flow was made for, and the community around it.</li>
+<li><b>DnBOX</b>, the firmware LOOP.Y Flow is built on, and <b>Felucca</b>, which DnBOX grew from. Thank you to their authors, whose notices are in the source.</li>
+<li><b>M-VAVE</b>, for the SMK-37.</li>
+<li><b>M-Flasher</b>, a separate app by jvitkauskas, for a second way to install.</li>
+<li><b>MIDIWeb Browser</b>, the iPad app that shows the Screen Mirror.</li>
+</ul>
+</section>
+<section aria-labelledby="f-changes">
+<h2 id="f-changes">Every change, written down</h2>
+<ul>
+<li>All the technical work is in the changelog and the technical files: every change and every development, what is new in LOOP.Y Flow, and what comes from DnBOX as it was.</li>
+<li><a href="https://github.com/tzrmes-max/TzR-Flows/blob/main/CHANGELOG.md">The changelog, version by version</a></li>
+<li><a href="https://github.com/tzrmes-max/TzR-Flows/blob/main/BEHAVIOR.md">How everything works: every behaviour, and its tests</a></li>
+<li><a href="https://github.com/tzrmes-max/TzR-Flows/blob/main/APC40_IMPLEMENTATION.md">The APC40 mkII emulation</a></li>
+<li><a href="https://github.com/tzrmes-max/TzR-Flows/blob/main/BUILDING.md">Building it yourself</a></li>
+</ul>
+</section>
+<section aria-labelledby="f-license">
+<h2 id="f-license">License and source</h2>
+<ul>
+<li>LOOP.Y Flow is a modified version of DnBOX: free software under the GNU General Public License, version 3.</li>
+<li><a href="https://github.com/tzrmes-max/TzR-Flows">LOOP.Y Flow's source code and license</a></li>
+<li><a href="https://github.com/gobbajogger/DnBOX">DnBOX's source code</a></li>
+<li><a href="../firmware/licenses/">The licenses that come with each package</a></li>
+</ul>
+</section>
+<section aria-labelledby="f-terms">
+<h2 id="f-terms">No warranty, no affiliation</h2>
+<ul>
+<li>LOOP.Y Flow comes with no warranty of any kind. You install it at your own risk, so keep your backup.</li>
+<li>LOOP.Y Flow is an independent project. It isn't affiliated with, endorsed by or sponsored by M-VAVE, Loopy Pro, Akai Professional or the makers of any app named on this site.</li>
+<li>M-VAVE, SMK-37, Loopy Pro, APC40 and MIDIWeb are trademarks of their owners.</li>
+</ul>
+</section>
+</div>
+<div class="legal"><!--FLOWER--><span>LOOP.Y Flow by <a href="../tzr/">TzR Flows</a>. Copyright © 2026 TzR Flows and the authors of DnBOX and Felucca. Made with love, free for the whole community.</span></div>
+</div>
+</footer>
 <script>
 /* A request goes by email to the developer through FormSubmit (formsubmit.co), from the page itself: no server of
    our own, no account for the one asking. TO: the address it goes to, or the string FormSubmit sends once the

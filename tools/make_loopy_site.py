@@ -24,8 +24,12 @@
   The site shows the version in web/RELEASED, the last one the owner has tested on his keyboard. Build the
   simulator (--sim) from that version's firmware: a newer version goes on the site only after his OK.
   versions.json       the catalog the installer reads (also inlined into install/)
+  site.css, flow.css  the styles: site.css for the installer and the licenses, flow.css for the pages in the new
+                      design (the home page and the guides)
+  assets/             the pictures (web/assets), and with --media DIR the files in DIR, such as the demo film
+                      (assets/loopy-flow-live.mp4, kept off main: the gh-pages branch keeps it)
 
-  python3 tools/make_loopy_site.py OUT_DIR [--sim SIM_PAGE.html] [--firmware DIR [--source-commit REV]]
+  python3 tools/make_loopy_site.py OUT_DIR [--sim SIM_PAGE.html] [--firmware DIR [--source-commit REV]] [--media DIR]
 """
 import argparse
 import hashlib
@@ -156,6 +160,325 @@ PROGRESS_STYLE = """<style>
   .lf-ifstuck ul { margin: 6px 0 0; padding-inline-start: 20px; }
   .lf-ifstuck li { margin: 6px 0; }
 </style>
+"""
+
+# The installer as a wizard, in the site's look (24 Dec 2026): one step at a time, rings for the six steps, Next and
+# Back. It only shows and hides the installer's own parts, follows the installer's own six-stage journey (the
+# aria-current step that refreshJourney() sets) and its lf-install events, and changes nothing the install does:
+# Connect, the version list, the model, the local file and Install are the installer's own controls.
+WIZARD_HEAD = """<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&amp;family=Barlow+Semi+Condensed:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="../flow.css">
+<style>
+  /* the page */
+  body { background: #000; color: var(--ink); font: 18px/1.5 Barlow, system-ui, sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 0 clamp(16px, 5vw, 32px) 64px; }
+  a { color: var(--ink); }
+  #lang, a.small[href="#workspace"], .site-header .site-nav a[data-t] { display: none !important; }
+  .site-header { display: flex; align-items: center; gap: 18px; min-height: 68px; margin: 0 0 8px; border-bottom: 1px solid var(--rule); }
+  .site-header .home.brand { font: 700 21px/1 'Barlow Semi Condensed', sans-serif; letter-spacing: .01em; color: var(--ink); text-decoration: none; }
+  .site-header .home.brand b { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--ink); }
+  .site-header .home.brand svg { width: 30px; height: 30px; }
+  .site-header .lf-by { margin-inline-start: 0; }
+  .site-header .site-nav { margin-inline-start: auto; display: flex; gap: 22px; }
+  .wz-nav { display: flex; gap: 22px; font-size: 16px; font-weight: 500; }
+  .wz-nav a { color: var(--dim); text-decoration: none; }
+  .wz-nav a:hover { color: var(--ink); }
+  h1, h2, h3 { font-family: 'Barlow Semi Condensed', Barlow, sans-serif; }
+  .small, p.small { font-size: 15px; color: var(--mute); }
+  /* the six rings */
+  #installer-flow { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; list-style: none;
+    margin: clamp(28px, 5vw, 48px) 0 0; padding: 0; counter-reset: none; }
+  #installer-flow li { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 0; padding: 0;
+    font: 600 15px/1.1 'Barlow Semi Condensed', sans-serif; letter-spacing: .02em; color: #6E6E7C; text-align: center;
+    background: none; border: 0; }
+  /* each step's ring, drawn in CSS: the installer writes the steps' names into them, so nothing can go inside */
+  @property --wzp { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+  #installer-flow li { position: relative; }
+  #installer-flow li::before { content: "" !important; display: block; flex: none; width: 52px; height: 52px; border-radius: 50%;
+    background: conic-gradient(var(--c) var(--wzp), var(--wzt, #26262F) 0);
+    -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5.5px) calc(100% - 1.5px), transparent calc(100% - 1px));
+    mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5.5px) calc(100% - 1.5px), transparent calc(100% - 1px));
+    transition: --wzp .7s cubic-bezier(.3, .6, .2, 1); }
+  #installer-flow li::after { content: "" !important; position: absolute; top: 20.5px; left: calc(50% - 5.5px); width: 11px;
+    height: 11px; border-radius: 50%; background: var(--c); opacity: 0; transition: opacity .4s .35s; }
+  #installer-flow li.wz-cur { color: var(--ink); }
+  #installer-flow li.wz-cur::before { --wzt: var(--ink); }
+  #installer-flow li.wz-done { color: var(--dim); }
+  #installer-flow li.wz-done::before { --wzp: 100%; }
+  #installer-flow li.wz-done::after { opacity: 1; }
+  /* a step: its number, its title, one line, then its panel */
+  #wzhead { margin-top: clamp(40px, 6vw, 64px); animation: wz-enter .45s cubic-bezier(.2, .7, .2, 1); }
+  #wzkick { margin: 0; font: 600 17px/1 'Barlow Semi Condensed', sans-serif; letter-spacing: .03em; color: var(--mute); }
+  #wztitle { margin: 12px 0 0; font-weight: 700; font-size: clamp(42px, 6vw, 64px); line-height: .95; letter-spacing: -.01em; }
+  #wzlead { margin: 16px 0 0; color: var(--dim); font-size: clamp(17px, 1.5vw, 20px); line-height: 1.55; max-width: 60ch; }
+  @keyframes wz-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #wzhead, .wz-panel, #connectbar, #pick, #wzdone .wz-emb .ring { animation: none !important; }
+    #installer-flow li::before, #installer-flow li::after { transition: none; } }
+  .wz-panel, #connectbar, #pick { margin-top: 32px; padding: clamp(20px, 3.5vw, 36px); border: 0; border-radius: 14px;
+    background: var(--panel); box-shadow: inset 0 0 0 1px var(--rule); animation: wz-enter .45s cubic-bezier(.2, .7, .2, 1); }
+  /* step 1 */
+  .wz-ok { display: flex; align-items: center; gap: 22px; }
+  .wz-ok .wz-mark { flex: none; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; background: #7cf04a; }
+  .wz-ok.no .wz-mark { background: #ff4f6d; }
+  .wz-ok b { display: block; font: 600 25px/1.15 'Barlow Semi Condensed', sans-serif; }
+  .wz-ok span { display: block; margin-top: 6px; color: var(--dim); font-size: 17px; }
+  #browsernotice { margin: 16px 0 0; color: var(--dim); }
+  /* step 2: the ticks */
+  .wz-tick { display: flex; align-items: center; gap: 18px; width: 100%; min-height: 64px; padding: 14px 18px; border: 0;
+    border-radius: 10px; background: none; color: #D2D2DC; font: 400 18px/1.4 Barlow, sans-serif; text-align: left;
+    cursor: pointer; transition: background .2s; }
+  .wz-tick:hover { background: #121219; }
+  .wz-box { flex: none; width: 30px; height: 30px; border-radius: 8px; box-shadow: inset 0 0 0 2px var(--line); display: flex;
+    align-items: center; justify-content: center; transition: background .25s, box-shadow .25s; }
+  .wz-box path { fill: none; stroke: #000; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset .35s .05s; }
+  .wz-tick[aria-pressed="true"] { color: var(--ink); }
+  .wz-tick[aria-pressed="true"] .wz-box { background: #7cf04a; box-shadow: none; }
+  .wz-tick[aria-pressed="true"] .wz-box path { stroke-dashoffset: 0; }
+  #installview > p[data-t="beta"] { margin: 18px 0 0; font-size: 15px; color: var(--mute); }
+  /* step 3: one round Connect button */
+  #connectbar { display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
+  #connectbar .led { display: none; }
+  #connbtn { order: -1; width: 200px; height: 200px; padding: 0; border: 0; border-radius: 50%; background: #0E0E14;
+    box-shadow: inset 0 0 0 4px #2E2E38; color: var(--ink); font: 700 26px/1.1 'Barlow Semi Condensed', sans-serif;
+    letter-spacing: .02em; cursor: pointer; transition: box-shadow .4s; }
+  #connbtn:not(:disabled):hover { box-shadow: inset 0 0 0 4px #8A8A98; }
+  #connbtn:disabled { color: var(--dim); cursor: default; animation: wz-pulse 1.1s ease-in-out infinite; }
+  body.wz-connected #connbtn { box-shadow: inset 0 0 0 4px #3cf0c8; color: #3cf0c8; }
+  @keyframes wz-pulse { 50% { box-shadow: inset 0 0 0 4px #8A8A98; } }
+  #connectbar .ctext b { display: block; font: 600 22px/1.2 'Barlow Semi Condensed', sans-serif; }
+  #connectbar .ctext span { display: block; margin-top: 4px; color: var(--dim); font-size: 16px; }
+  #wzconnhint { margin: 14px 0 0; text-align: center; font-size: 16px; color: var(--mute); }
+  /* step 4: the firmware, as cards */
+  #pick h2, #pick h3 { font-weight: 600; }
+  #pick h2[data-t="choosefirmware"] { display: none; }
+  #wzcards { display: flex; flex-direction: column; gap: 12px; }
+  .wz-card { display: flex; gap: 18px; width: 100%; padding: 20px 22px; border: 0; border-radius: 12px; background: #0E0E14;
+    box-shadow: inset 0 0 0 1px #2A2A33; color: var(--ink); text-align: left; cursor: pointer; font: inherit;
+    transition: box-shadow .2s, background .2s; }
+  .wz-card:hover { box-shadow: inset 0 0 0 1px #6E6E7C; }
+  .wz-card[aria-checked="true"] { background: #13131B; box-shadow: inset 0 0 0 2px var(--ink); }
+  .wz-card b { display: block; font: 600 24px/1.15 'Barlow Semi Condensed', sans-serif; }
+  .wz-card small { display: block; margin-top: 4px; color: var(--dim); font-size: 17px; }
+  .wz-dot { flex: none; width: 22px; height: 22px; margin-top: 3px; border-radius: 50%; box-shadow: inset 0 0 0 2px #4A4A56;
+    display: flex; align-items: center; justify-content: center; }
+  .wz-dot i { width: 10px; height: 10px; border-radius: 50%; background: var(--ink); transform: scale(0); transition: transform .2s; }
+  .wz-card[aria-checked="true"] .wz-dot { box-shadow: inset 0 0 0 2px var(--ink); }
+  .wz-card[aria-checked="true"] .wz-dot i { transform: scale(1); }
+  #versionrow { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  #pick select, #pick input[type=file] { font: inherit; color: var(--ink); }
+  #pick input[type=file]::file-selector-button { margin-right: 14px; min-height: 44px; padding: 0 18px; border: 0;
+    border-radius: 6px; background: #1A1A22; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink);
+    font: 600 17px/1 'Barlow Semi Condensed', sans-serif; cursor: pointer; }
+  #stockdrop { border-radius: 12px; border: 1px dashed var(--line); background: #0E0E14; }
+  #nightly, #pkgmeta, #dropmeta { color: var(--mute); }
+  #download { display: inline-block; margin-top: 8px; color: var(--dim); }
+  /* step 5: the ring */
+  #wzinstall { text-align: center; }
+  #wzline { margin: 0 0 26px; font: 600 20px/1.3 'Barlow Semi Condensed', sans-serif; letter-spacing: .02em; color: var(--dim); }
+  .wz-big { position: relative; width: 220px; height: 220px; margin: 0 auto; }
+  .wz-big svg { display: block; width: 220px; height: 220px; }
+  .wz-bt { fill: none; stroke: #1E1E27; stroke-width: 8; }
+  .wz-bf { fill: none; stroke: url(#wzgrad); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 427.26;
+    stroke-dashoffset: 427.26; transition: stroke-dashoffset .25s linear; }
+  .wz-big.done .wz-bf { stroke: #7cf04a; }
+  .wz-pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font: 700 52px/1 'Barlow Semi Condensed', sans-serif; font-variant-numeric: tabular-nums; }
+  #bar { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  #lf-prog { text-align: center; } #lf-pct { display: none; } .lf-prog-top { justify-content: center; }
+  #status { color: var(--dim); text-align: center; }
+  p:has(> #go) { text-align: center; }
+  #go, #stockgo, .wz-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; min-width: 200px;
+    padding: 0 24px; border: 0; border-radius: 6px; background: var(--ink); color: #000;
+    font: 600 18px/1 'Barlow Semi Condensed', sans-serif; letter-spacing: .02em; cursor: pointer; }
+  #go:disabled, #stockgo:disabled { background: #121217; color: #6E6E7C; box-shadow: inset 0 0 0 1px #2A2A33; cursor: not-allowed; }
+  .wz-btn.dim { min-width: 0; background: #121217; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+  .wz-btn:disabled { background: #121217; color: #6E6E7C; box-shadow: inset 0 0 0 1px #2A2A33; cursor: not-allowed; }
+  #flow-result:empty, p[data-t="flowResultHelp"] { display: none; }
+  /* step 6 */
+  #wzdone .wz-emb { display: block; width: 150px; margin: 0 0 8px; }
+  #wzdone .wz-emb .ring { fill: none; stroke-width: 7; stroke: var(--c); stroke-dasharray: 138.23;
+    animation: wz-draw .9s cubic-bezier(.3, .6, .2, 1) both; }
+  @keyframes wz-draw { from { stroke-dashoffset: 138.23; } to { stroke-dashoffset: 0; } }
+  .wz-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; padding: 16px 0; border-top: 1px solid var(--rule); }
+  .wz-row:first-child { border-top: 0; }
+  .wz-row b { font: 600 22px/1.3 'Barlow Semi Condensed', sans-serif; }
+  .wz-row span { color: var(--dim); }
+  #wznav { display: flex; align-items: center; gap: 12px; margin-top: 28px; }
+  #wznav .wz-gap { flex: 1; }
+  #wzstuck { margin: 48px 0 0; padding-top: 24px; border-top: 1px solid var(--rule); font-size: 16px; color: var(--mute); }
+  .lf-legal { font-size: 14px; color: var(--mute); }
+  /* what each step shows */
+  #installview > h1, #installview > p[data-t="intro"], #installview > p[data-t="direct"], #flowready, #recovery { display: none !important; }
+  #browsernotice { display: none !important; }
+  body:not([data-wz="0"]) #wzbrowser { display: none !important; }
+  body:not([data-wz="1"]) #wzready, body:not([data-wz="1"]) #installview > p[data-t="beta"] { display: none !important; }
+  body:not([data-wz="2"]) #connectbar, body:not([data-wz="2"]) #wzconnhint { display: none !important; }
+  body:not([data-wz="3"]):not([data-wz="4"]) #pick { display: none !important; }
+  body[data-wz="3"] #pick > :is(#wzinstall, p:has(> #go), #lf-prog, #lf-stuck, #status, #flow-result, .lf-ifstuck,
+    .lf-installlog, .lf-changes, #backupverify) { display: none !important; }
+  body[data-wz="3"]:not(.wz-file) #pick > :is(h3[data-t="publishedfirmware"], #nightly) { display: none !important; }
+  body[data-wz="3"]:not(.wz-file) #pick > :is(h3[data-t="localfirmware"], #stockdrop, #dropmeta, #localstatus,
+    p:has(#stockconfirm), p:has(> #stockgo)) { display: none !important; }
+  body[data-wz="3"].wz-file #pick > :is(h3[data-t="publishedfirmware"], #noversion, #nightly, #pkgmeta, #download,
+    #modeldetails) { display: none !important; }
+  body[data-wz="4"] #pick > :is(#wzcards, h3[data-t="localfirmware"], #stockdrop, #dropmeta, #localstatus,
+    p:has(#stockconfirm), p:has(> #stockgo), h3[data-t="publishedfirmware"], #noversion, #nightly, #pkgmeta, #download,
+    #modeldetails, #ble) { display: none !important; }
+  body:not([data-wz="5"]) #wzdone { display: none !important; }
+  body[data-wz="5"] #wznav, body[data-wz="5"] #wzhead { display: none !important; }
+  @media (max-width: 560px) { #installer-flow li { font-size: 0; } #installer-flow li::before { width: 44px; height: 44px; }
+    #installer-flow li::after { top: 16.5px; }
+    .wz-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } #connbtn { width: 170px; height: 170px; }
+    .site-header .lf-by { display: none; } }
+</style>
+"""
+WZ_TICK = ('<button type="button" class="wz-tick" aria-pressed="false"><span class="wz-box"><svg viewBox="0 0 24 24" '
+           'width="20" height="20" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span>{}</span>'
+           '</button>')
+WIZARD_TOP = """  <div id="wzhead" aria-live="polite"><p id="wzkick"></p><h1 id="wztitle"></h1><p id="wzlead"></p></div>
+  <div class="wz-panel" id="wzbrowser"><div class="wz-ok" id="wzbrowserok"><span class="wz-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path id="wzbrowserpath" d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><div><b id="wzbrowserhead"></b><span id="wzbrowsertext"></span></div></div></div>
+  <div class="wz-panel" id="wzready" style="display: flex; flex-direction: column; gap: 6px; padding-top: 14px; padding-bottom: 14px">
+    """ + "\n    ".join(WZ_TICK.format(t) for t in (
+        "The keyboard is plugged straight into the computer, without a hub.",
+        "Loopy Pro and any other app that uses MIDI are closed.",
+        "First install? The projects and samples you want to keep are backed up.")) + """
+  </div>
+"""
+WIZARD_CONNHINT = '  <p id="wzconnhint">Not found? Try another USB data cable, or another USB port.</p>\n'
+WIZARD_CARDS = '    <div id="wzcards" role="radiogroup" aria-label="Firmware"></div>\n'
+WIZARD_INSTALL = """    <div id="wzinstall"><p id="wzline"></p>
+      <div class="wz-big" id="wzbig"><svg viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="wzgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a3d"/><stop offset=".52" stop-color="#ff3cc8"/><stop offset="1" stop-color="#3cc8ff"/></linearGradient></defs><circle class="wz-bt" cx="80" cy="80" r="68"></circle><circle class="wz-bf" id="wzbf" cx="80" cy="80" r="68" transform="rotate(-90 80 80)"></circle></svg><span class="wz-pct" id="wzpct">0%</span></div>
+    </div>
+"""
+WIZARD_END = """  <div class="wz-panel" id="wzdone" style="background: none; box-shadow: none; padding-left: 0; padding-right: 0">
+    <svg class="wz-emb" viewBox="0 0 120 120" role="img" aria-label="The LOOP.Y Flow emblem: eight loop rings">""" + "".join(
+        f'<circle class="ring c{k}" cx="{60 + 21 * c:.2f}" cy="{60 + 21 * s:.2f}" r="22" transform="rotate(-90 {60 + 21 * c:.2f} {60 + 21 * s:.2f})"'
+        f' style="animation-delay: {k * .12:.2f}s"></circle>'
+        for k, (c, s) in enumerate(((0, -1), (0.707, -0.707), (1, 0), (0.707, 0.707), (0, 1), (-0.707, 0.707), (-1, 0),
+                                    (-0.707, -0.707)))) + """<circle cx="60" cy="60" r="5.5" fill="#fff"></circle></svg>
+    <p style="margin: 0; font: 600 17px/1 'Barlow Semi Condensed', sans-serif; letter-spacing: .03em; color: var(--mute)">Step 6 of 6</p>
+    <h1 style="margin: 12px 0 0; font-weight: 700; font-size: clamp(42px, 6vw, 64px); line-height: .95">LOOP.Y Flow is on your keyboard</h1>
+    <p style="margin: 16px 0 0; color: var(--dim); font-size: 20px">It restarts straight into Loopy mode. Now set up Loopy Pro once.</p>
+    <div class="panel" style="margin-top: 32px; padding-top: 8px; padding-bottom: 8px">
+      <div class="wz-row"><b>Clips</b><span>Add an APC40 mkII controller on LOOP.Y Control.</span></div>
+      <div class="wz-row"><b>Clock</b><span>Synchronization, MIDI Clock Destinations: LOOP.Y Drums.</span></div>
+      <div class="wz-row"><b>Drums</b><span>Your drum app's MIDI source: LOOP.Y Drums, channel 10.</span></div>
+      <div class="wz-row"><b>Keys</b><span>Your instrument's MIDI source: LOOP.Y Control, Channel Filter 11.</span></div>
+    </div>
+    <p style="margin: 32px 0 0; display: flex; flex-wrap: wrap; gap: 12px"><a class="wz-btn" href="../" style="text-decoration: none">Back to the home page</a><a class="wz-btn dim" href="../try/" style="text-decoration: none">Try the simulator</a></p>
+  </div>
+  <div id="wznav"><button type="button" class="wz-btn dim" id="wzback" hidden>Back</button><span class="wz-gap"></span><button type="button" class="wz-btn" id="wznext">Next</button></div>
+  <p id="wzstuck">Stuck? Hold OCT− and OCT+ together for 5 seconds: the keyboard goes into update mode. Then try again, or <a href="../flasher/">install with M-Flasher</a>.</p>
+"""
+WIZARD_JS = r"""<script>
+// LOOP.Y Flow: the installer, one step at a time (tools/make_loopy_site.py). It shows and hides the installer's own
+// parts; what each step shows follows the installer's own journey (aria-current) and events. It starts nothing.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const steps = [...document.querySelectorAll("#installer-flow > li")];
+  const TEXT = [
+    ["Your browser", "LOOP.Y Flow installs from this page, over the keyboard's USB cable."],
+    ["Get ready", "Three things before you connect. Tick them as you go."],
+    ["Connect the keyboard", "Press Connect, then let the browser use your MIDI devices."],
+    ["Choose the firmware", ""],
+    ["Back up and install", "The installer keeps what it can't carry over, then writes LOOP.Y Flow. Keep the cable in until it says Done."],
+    ["Done", ""],
+  ];
+  steps.forEach((li, i) => li.classList.add("c" + i));
+  const capable = typeof navigator.requestMIDIAccess === "function" && globalThis.isSecureContext !== false;
+  let S = capable ? 1 : 0, writing = false, fileMode = false, shown = -1;
+  const stage = () => Math.max(0, steps.findIndex((li) => li.getAttribute("aria-current") === "step"));
+  const model = () => (($("version").value || "").match(/SMK-37 (Elite|Pro)/) || [])[1] || "";
+  function cards() {
+    const box = $("wzcards"), sel = $("version"), m = model();
+    box.innerHTML = "";
+    const add = (title, small, on, pick) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "wz-card"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", on);
+      b.innerHTML = '<span class="wz-dot"><i></i></span><span><b></b><small></small></span>';
+      b.querySelector("b").textContent = title; b.querySelector("small").textContent = small;
+      b.addEventListener("click", pick);
+      box.append(b);
+    };
+    for (const o of sel.options) {
+      if (m && !o.value.includes("SMK-37 " + m)) continue;
+      const v = (o.value.match(/^\S+/) || [""])[0], alpha = / ALPHA /.test(o.value);
+      add(alpha ? "ALPHA · SCRNCAST" : "STABLE · MIDI only",
+          alpha ? "LOOP.Y Flow " + v + ", the screen version, for testing: the keyboard's screen, live on your iPad."
+                : "LOOP.Y Flow " + v + ", the official version. The one to play with.",
+          !fileMode && o.value === sel.value,
+          () => { fileMode = false; if (sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event("change")); } render(); });
+    }
+    add("A file from your computer", "A LOOP.Y Flow package you built or downloaded, ending in .fwsc.", fileMode,
+        () => { fileMode = true; render(); });
+  }
+  function render() {
+    const st = stage();
+    document.body.dataset.wz = S;
+    document.body.classList.toggle("wz-file", fileMode);
+    document.body.classList.toggle("wz-connected", st >= 3);
+    steps.forEach((li, i) => { li.classList.toggle("wz-done", i < S || (S === 5 && i === 5)); li.classList.toggle("wz-cur", i === S); });
+    if (S !== shown) {                                  // a new step: its title, and the enter animation again
+      shown = S;
+      $("wzkick").textContent = "Step " + (S + 1) + " of 6";
+      $("wztitle").textContent = TEXT[S][0];
+      const head = $("wzhead"); head.style.animation = "none"; void head.offsetWidth; head.style.animation = "";
+    }
+    let lead = TEXT[S][1];
+    if (S === 3) lead = (model() ? "For your SMK-37 " + model() + ". " : "") + "Not sure? Take STABLE.";
+    $("wzlead").textContent = lead;
+    if (S === 0) {
+      $("wzbrowserok").classList.toggle("no", !capable);
+      $("wzbrowserpath").setAttribute("d", capable ? "M5 12.5l4.5 4.5L19 7.5" : "M7 7l10 10M17 7L7 17");
+      $("wzbrowserhead").textContent = capable ? "This browser can reach USB MIDI" : "This browser can't reach USB MIDI";
+      $("wzbrowsertext").textContent = capable
+        ? "Chrome or Edge on Windows, Mac, Linux or ChromeOS, or Chrome on Android."
+        : "Open this page in Chrome or Edge on a computer, or in Chrome on Android. Safari on iPad and iPhone can't reach USB MIDI.";
+    }
+    if (S === 3) cards();
+    if (S === 4) $("wzline").textContent = fileMode ? "Your file → SMK-37" + (model() ? " " + model() : "")
+      : "LOOP.Y Flow " + ($("version").value || "").replace(/ · SMK-37 .*/, "") + " → SMK-37 " + model();
+    const next = $("wznext"), back = $("wzback");
+    next.hidden = S >= 4 || (S === 3 && fileMode);
+    next.disabled = (S === 0 && !capable) || (S === 2 && st < 3) || (S === 3 && st < 4);
+    back.hidden = S === 0 || writing;
+  }
+  $("wznext").addEventListener("click", () => { if (!$("wznext").disabled) { S = Math.min(4, S + 1); render(); scrollTo({ top: 0, behavior: "smooth" }); } });
+  $("wzback").addEventListener("click", () => { if (!writing && S > 0) { S = S === 5 ? 1 : S - 1; render(); } });
+  document.querySelectorAll(".wz-tick").forEach((b) => b.addEventListener("click", () =>
+    b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true")));
+  let wasConnected = false;
+  function journey() {                                // the installer moved: follow it where it leads
+    const st = stage();
+    if (writing) S = 4;
+    else if (st === 5) S = 5;
+    else if (st === 0 && !capable) S = 0;
+    else if (st >= 3 && !wasConnected && S === 2) setTimeout(() => { if (S === 2 && stage() >= 3) { S = 3; render(); } }, 700);
+    else if (st < 3 && S >= 3 && S < 5) S = 2;        // the keyboard went away: connect it again
+    wasConnected = st >= 3;
+    render();
+  }
+  new MutationObserver(journey).observe($("installer-flow"), { subtree: true, attributes: true, attributeFilter: ["aria-current"] });
+  $("version").addEventListener("change", () => setTimeout(render, 0));
+  addEventListener("lf-install", (e) => {
+    const d = e.detail || {};
+    writing = !!d.on;
+    if (writing) S = 4;
+    else if (d.outcome === "complete") { S = 5; $("wzbig").classList.add("done"); }
+    render();
+  });
+  const bf = $("wzbf"), pct = $("wzpct"), bar = $("bar");
+  setInterval(() => {                                 // the ring follows the installer's own progress bar
+    const v = Math.max(0, Math.min(100, +bar.value || 0));
+    bf.style.strokeDashoffset = String(427.26 * (1 - v / 100));
+    pct.textContent = Math.round(v) + "%";
+  }, 150);
+  journey();
+})();
+</script>
 """
 
 HELP_ALWAYS = ('Still stuck? Hold <b>OCT−</b> and <b>OCT+</b> together for 5 seconds: the keyboard goes into update '
@@ -414,6 +737,29 @@ def progress_hooks(page):
     return page
 
 
+def wizard(page):
+    """The installer as a wizard in the site's look (WIZARD_*): its parts placed in the page, nothing in the install
+    changed"""
+    page = rep(page, "</head>", WIZARD_HEAD + "</head>")
+    page = rep(page, '<nav class="site-nav" aria-label="Documentation" data-aria="docsnav">\n',
+               '<nav class="site-nav" aria-label="Documentation" data-aria="docsnav">\n      <span class="wz-nav">'
+               '<a href="../">Home</a><a href="../try/">Try it</a><a href="../lab/">Lab</a><a href="../requests/">Requests</a>'
+               '</span>\n')
+    page = rep(page, '    <li id="stepdone" data-t="flow6">Done</li>\n  </ol>\n',
+               '    <li id="stepdone" data-t="flow6">Done</li>\n  </ol>\n' + WIZARD_TOP)
+    page = rep(page, '    <button class="quiet" id="connbtn" type="button" data-t="connect">Connect</button>\n  </div>\n',
+               '    <button class="quiet" id="connbtn" type="button" data-t="connect">Connect</button>\n  </div>\n'
+               + WIZARD_CONNHINT)
+    page = rep(page, '    <h2 data-t="choosefirmware">Choose firmware</h2>\n',
+               '    <h2 data-t="choosefirmware">Choose firmware</h2>\n' + WIZARD_CARDS)
+    page = rep(page, '    <p><button id="go" disabled data-t="install">Install</button></p>\n',
+               WIZARD_INSTALL + '    <p><button id="go" disabled data-t="install">Install</button></p>\n')
+    page = rep(page, '  </section>\n\n  <p class="small lf-hide"><a href="../breaks/"',
+               '  </section>\n' + WIZARD_END + '\n  <p class="small lf-hide"><a href="../breaks/"')
+    page = rep(page, "</body>", WIZARD_JS + "</body>")
+    return page
+
+
 def installer(catalog, approvals=None):
     page = (SRC / "web" / "x0x_installer.html").read_text(encoding="utf-8")
     page = rep(page, "<title>DnBOX · Install and data</title>", "<title>Install LOOP.Y Flow</title>")
@@ -452,6 +798,7 @@ def installer(catalog, approvals=None):
                '    <p class="small lf-changes"><a href="' + REPO + '/blob/main/CHANGELOG.md" target="_blank" rel="noopener">'
                "Technical log: every version's changes, from 1.0 to now</a></p>\n")
     page = rep(page, "</body>", PROGRESS_JS + "</body>")
+    page = wizard(page)
     page = rep(page, "/*CATALOG*/", json.dumps(catalog, separators=(",", ":")))
     if approvals:                                       # the packages the owner published (--firmware)
         page = rep(page, "const NIGHTLY_PUBLISHER_APPROVALS = Object.freeze({});",
@@ -485,6 +832,8 @@ def main():
     ap.add_argument("--source-commit", action="append", default=[], metavar="[VERSION=]REV",
                     help="the commit the published packages were built from, for their catalog entries (default HEAD); "
                          "VERSION=REV for one version's packages, e.g. 1.0.17=8d5c24e")
+    ap.add_argument("--media", type=Path,
+                    help="files for assets/ that stay off main, such as the demo film (loopy-flow-live.mp4)")
     a = ap.parse_args()
     out = a.out
     if out.resolve() == SRC.resolve() or out.resolve() in SRC.resolve().parents:
@@ -504,7 +853,12 @@ def main():
     (out / "install" / "index.html").write_text(installer(catalog, approvals), encoding="utf-8")
     (out / "versions.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
     shutil.copy(SRC / "web" / "site.css", out / "site.css")
+    shutil.copy(SRC / "web" / "flow.css", out / "flow.css")
     shutil.copytree(SRC / "web" / "assets", out / "assets")
+    if a.media:
+        for f in sorted(a.media.iterdir()):
+            if f.is_file():
+                shutil.copy(f, out / "assets" / f.name)
     landing = (SRC / "web" / "loopy_landing.html").read_text(encoding="utf-8")
     if landing.count("__LF_VERSION__") != 1:
         raise SystemExit("loopy_landing.html: expected 1 __LF_VERSION__")
