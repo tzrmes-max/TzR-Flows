@@ -526,6 +526,8 @@ function draw() {
   const clip = ex.sim_clip(), owned = ex.sim_knobs_owned(), kb = ex.sim_kbank_lit(), fb = ex.sim_fbank();
   const lb = ex.sim_lit_btn(), lk = ex.sim_lit_keys(), dk = ex.sim_dim_keys();
   for (const [b, el] of Object.entries(btnEls)) el.classList.toggle('lit', !!(lb >> b & 1));
+  const ck = ex.sim_ck_on();                                  /* Loopy mode: SCALE, CHORD and ARP lit while on (1.0.19) */
+  if (ck >= 0) [[B.SEL, 1], [B.ENV, 2], [B.ARP, 4]].forEach(([b, m]) => btnEls[b].classList.toggle('lit', !!(ck & m)));
   xEls.x0.classList.toggle('lit', !!kb);
   xEls.x1.classList.toggle('lit', !!fb);
   const lbl = `${owned}${kb}${fb}${clip}`;

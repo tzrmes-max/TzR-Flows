@@ -180,6 +180,9 @@ static void sim_sync_in(void)      /* the matrix buttons from the page's labels 
     clip_on = clip_grid_mode;      /* the host's arrows (smk_arrows.h) route as in clip mode */
 }
 EXPORT("sim_clip") int sim_clip(void) { return clip_grid_mode; }
+/* LOOP.Y Flow 1.0.19: in Loopy mode SCALE, CHORD and ARP are lit while they're on (bits 0-2), as the board's own
+ * plat_leds (plat_fm1.c) lights them; the host's plat_leds has only the X0X UI's lights. -1 outside Loopy mode. */
+EXPORT("sim_ck_on") int sim_ck_on(void) { return clip_grid_mode ? (int)smk_ck_stage_on() : -1; }
 EXPORT("sim_knobs_owned") int sim_knobs_owned(void) { return smk_ck_knobs_owned(); }
 EXPORT("sim_kbank_lit") int sim_kbank_lit(void) { return smk_kbank_lit(); }
 EXPORT("sim_fbank") int sim_fbank_get(void) { return sim_fbank; }
