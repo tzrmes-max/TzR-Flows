@@ -2,148 +2,130 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Screen Mirror · LOOP.Y Flow</title>
-<meta name="description" content="Screen Mirror, a LOOP.Y Flow side project: the M-VAVE SMK-37's screen, live on your iPad next to Loopy Pro, or floating inside it. ALPHA.">
-<link rel="icon" href="../assets/tzr-flows-128.png">
+<meta name="description" content="Screen Mirror: the SMK-37's screen, live on your iPad next to Loopy Pro or floating inside it. A LOOP.Y Flow side project, ALPHA.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:dark;--bg:#0b0b10;--card:#15151d;--line:#272734;--ink:#f2f2f6;--dim:#a6a6b8;--or:#ff6a3d;--mg:#ff3cc8;--cy:#3cc8ff;--ok:#3dd68c;--busy:#ffb23c;--err:#ff5d6c}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:radial-gradient(900px 520px at 0% -8%,#ff3cc824,transparent 62%),radial-gradient(800px 480px at 100% 4%,#3cc8ff1c,transparent 60%),var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-a{color:var(--cy)}
-.wrap{max-width:760px;margin:0 auto;padding:0 18px}
-.grad{background:linear-gradient(90deg,var(--or),var(--mg) 52%,var(--cy));-webkit-background-clip:text;background-clip:text;color:transparent}
-.topbar{position:sticky;top:0;z-index:20;background:rgba(11,11,16,.8);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid #ffffff14}
-.tbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px;padding-top:10px;padding-bottom:10px}
-.parent{display:flex;align-items:center;gap:12px;flex:none}.parent img{width:36px;height:36px;display:block;border-radius:50%}
-.parent::after{content:"";width:1px;height:28px;background:#ffffff26}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);margin-inline-end:auto}
-.brand svg{width:34px;height:34px;flex:none}
-.brand b{display:block;font-size:19px;font-weight:800;line-height:1.1}
-.brand small{display:block;font-size:12.5px;font-weight:600;color:#d4d4e0;letter-spacing:.03em;line-height:1.2}
-.topbar nav{display:flex;gap:16px}
-.topbar nav a{flex:none;color:var(--dim);text-decoration:none;font-size:15px;padding:4px 0}.topbar nav a:hover{color:var(--ink)}
-.side{margin:26px 0 0;font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
-h1{font-size:clamp(34px,8vw,48px);line-height:1.08;margin:4px 0 10px;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px}
-.alpha{display:inline-block;padding:3px 11px;border-radius:99px;font-size:13px;font-weight:800;letter-spacing:.08em;color:#fff;background:var(--err);-webkit-text-fill-color:#fff}
-.lead{margin:0 0 18px;color:var(--dim);font-size:17px}
-.shot{display:block;width:min(100%,420px);margin:6px auto 18px;border-radius:18px;border:1px solid var(--line);box-shadow:0 24px 60px -24px #000}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:14px 0}
-.card h2{margin:0 0 6px;font-size:17px}
-.card p{margin:6px 0 0}
-.card ul{margin:6px 0 0;padding-inline-start:20px}.card li{margin:5px 0}
-h2.sec{margin:28px 0 4px;font-size:22px}
-ol.steps{list-style:none;margin:14px 0;padding:0;counter-reset:s;display:grid;gap:12px}
-ol.steps>li{counter-increment:s;position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 18px 14px 62px}
-ol.steps>li::before{content:counter(s);position:absolute;left:16px;top:14px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--or),var(--mg))}
-ol.steps h3{margin:3px 0 4px;font-size:17px}
-ol.steps p{margin:6px 0 0;color:#d8d8e2}
-.way{margin-top:10px;padding:10px 12px;border-radius:12px;background:#1b1b25;border:1px solid var(--line)}
-.way>b{display:block;color:var(--ink);margin-bottom:2px}
-.way p{margin:4px 0 0}
-.k{display:inline-block;padding:0 7px;border:1px solid #3a3a4a;border-radius:6px;background:#20202b;font-size:13.5px;font-weight:700;letter-spacing:.02em}
-.url{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;overflow-wrap:anywhere;color:var(--ink)}
-.btn{display:inline-flex;align-items:center;min-height:44px;margin-top:10px;padding:0 18px;border-radius:12px;border:0;background:linear-gradient(90deg,var(--or),var(--mg));color:#fff;font-weight:700;text-decoration:none}
-.btn.quiet{background:#20202b;border:1px solid var(--line);color:var(--ink)}
-.warn{border-color:#5a4216;background:#1f1a10}
-.warn h2{color:var(--busy)}
-.small{font-size:14px;color:var(--dim)}
-footer{margin:26px 0 40px}
-.house{display:flex;align-items:center;gap:12px;margin-top:14px;text-decoration:none;color:var(--dim);font-size:14px}
-.house img{width:40px;height:40px;border-radius:50%}
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&amp;family=Barlow+Semi+Condensed:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="../flow.css">
+<link rel="icon" href="../assets/tzr-flows-128.png">
 </head>
 <body>
-<header class="topbar">
-  <div class="wrap tbar">
-    <a class="parent" href="../tzr/" aria-label="TzR Flows"><img src="../assets/tzr-flows-128.png" alt="TzR Flows" width="36" height="36"></a>
-    <a class="brand" href="../" aria-label="LOOP.Y Flow, by TzR Flows"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60.0" cy="39.0" r="22" fill="none" stroke="#ff6a3d" stroke-width="7"/><circle cx="74.8" cy="45.2" r="22" fill="none" stroke="#ffd23c" stroke-width="7"/><circle cx="81.0" cy="60.0" r="22" fill="none" stroke="#7cf04a" stroke-width="7"/><circle cx="74.8" cy="74.8" r="22" fill="none" stroke="#3cf0c8" stroke-width="7"/><circle cx="60.0" cy="81.0" r="22" fill="none" stroke="#3cc8ff" stroke-width="7"/><circle cx="45.2" cy="74.8" r="22" fill="none" stroke="#7a5cff" stroke-width="7"/><circle cx="39.0" cy="60.0" r="22" fill="none" stroke="#ff3cc8" stroke-width="7"/><circle cx="45.2" cy="45.2" r="22" fill="none" stroke="#ff4f6d" stroke-width="7"/><circle cx="60" cy="60" r="7" fill="#fff"/></svg><span><b class="grad">LOOP.Y Flow</b><small>By TzR Flows</small></span></a>
-    <nav aria-label="Pages"><a href="../screen/">Viewer</a><a href="../install/">Installer</a><a href="../">Home</a></nav>
-  </div>
+<header class="top">
+<div class="wrap bar">
+<a class="brand" href="../"><img src="../assets/tzr-flows-128.png" alt=""><b>LOOP.Y Flow</b></a>
+<nav class="nav" aria-label="Pages">
+<a href="../">Home</a>
+<a href="../try/">Try it</a>
+<a href="../lab/" aria-current="page">Lab</a>
+<a href="../requests/">Requests</a>
+</nav>
+<a class="btn lit sm" href="../install/">Install</a>
+</div>
 </header>
-
-<main class="wrap">
-  <p class="side">A LOOP.Y Flow side project</p>
-  <h1><span class="grad">Screen Mirror</span><span class="alpha">ALPHA</span></h1>
-  <p class="lead">The SMK-37's screen, live on your iPad: next to Loopy Pro, or floating inside it. Experimental, and for testing.</p>
-  <img class="shot" src="../assets/mirror-preview.png" alt="The viewer page, showing the keyboard's screen in Loopy mode" width="420" height="520">
-
-  <div class="card">
-    <h2>What it is</h2>
-    <ul>
-      <li>A firmware package of its own for the SMK-37 Elite: <b>SCRNCAST</b>, the screen version (<b>…-SMK37-Elite-SCRNCAST.fwsc</b>). It's LOOP.Y Flow as you know it, and it also sends its screen over USB MIDI to a viewer page.</li>
-      <li>A side project: it grows next to LOOP.Y Flow, one test version at a time. For playing, the STABLE version (MIDI only) stays the safe choice.</li>
-    </ul>
-  </div>
-
-  <div class="card">
-    <h2>How it works</h2>
-    <ul>
-      <li>The keyboard keeps a copy of its screen, and sends only the 16 × 16 tiles that changed.</li>
-      <li>Your MIDI always goes first. Screen data only fills the room left after the notes, so it never holds them up.</li>
-      <li>It sends only while a viewer asks for it, and stops within 10 seconds after the viewer closes. Nothing goes to Bluetooth or the TRS jack.</li>
-      <li>The viewer confirms what it gets, so the keyboard never sends more than the iPad takes.</li>
-    </ul>
-  </div>
-
-  <h2 class="sec">Set it up</h2>
-  <ol class="steps">
-    <li>
-      <h3>Install SCRNCAST</h3>
-      <p>On the installer page, choose <span class="k">ALPHA · SMK-37 Elite · SCRNCAST</span>, and install it as usual.</p>
-      <a class="btn" href="../install/">Open the installer</a>
-    </li>
-    <li>
-      <h3>Get MIDIWeb Browser</h3>
-      <p>A free iPad app (iPadOS 17.6 or later): a web browser with MIDI. Its plugin, MIDIWeb Player, opens the viewer inside Loopy Pro.</p>
-      <a class="btn quiet" href="https://apps.apple.com/app/midiweb-browser/id6757226617">Open in the App Store</a>
-    </li>
-    <li>
-      <h3>Open the viewer</h3>
-      <p>The address: <span class="url">tzrmes-max.github.io/TzR-Flows/screen/</span></p>
-      <div class="way">
-        <b>Next to Loopy</b>
-        <p>Open the address in MIDIWeb Browser, and put it next to Loopy Pro with Split View or Slide Over. It finds the keyboard by itself.</p>
-      </div>
-      <div class="way">
-        <b>Floating inside Loopy</b>
-        <p>In Loopy Pro, add MIDIWeb Player as a MIDI plugin, and open the same address in it. Set its MIDI in to <b>LOOP.Y Drums, channel 15 only</b>, and its MIDI out to <b>LOOP.Y Drums</b>. Keep your drum app on its own channel, not all channels.</p>
-        <p class="small">iOS gives plugins no SysEx, so in the plugin the screen comes on channel 15. The viewer switches by itself.</p>
-      </div>
-      <div class="way">
-        <b>On a computer</b>
-        <p>Open the address in Chrome or Edge, and allow MIDI.</p>
-      </div>
-    </li>
-    <li>
-      <h3>Play</h3>
-      <p>The viewer says <b>Live</b>, with the version. <span class="k">⚙︎</span> opens its settings: the speed (Fastest, Normal or Light), the keyboard's port, and a line with the messages, KB and frames each second, and the gaps.</p>
-    </li>
-  </ol>
-
-  <div class="card warn">
-    <h2>If something's off</h2>
-    <ul>
-      <li><b>Waiting for the screen:</b> the keyboard needs SCRNCAST, the screen version. In the plugin, check its MIDI in and out, above.</li>
-      <li><b>No MIDI port here:</b> the page sees no keyboard. Open it in the MIDIWeb Browser app, or check the plugin's MIDI in and out.</li>
-      <li><b>It lags:</b> choose Normal or Light under <span class="k">⚙︎</span>.</li>
-      <li><b>It stops:</b> the viewer finds the keyboard again by itself. If it doesn't, reload the page.</li>
-      <li><b>Back to normal:</b> install the STABLE version (…-midi-only.fwsc) again. The keyboard plays the same, without the mirror.</li>
-    </ul>
-  </div>
-
-  <div class="card">
-    <h2>About this side project</h2>
-    <p>It started from one wish: to see everything on the keyboard's screen in a window on the iPad, while playing in Loopy Pro. 1.0.17 brought the first screen version, and 1.0.17B, now called SCRNCAST, made it faster and steadier, and brought it inside Loopy.</p>
-    <p>It's ALPHA, so expect changes. Tell us how it works for you, on <a href="../tzr/">TzR Flows</a>.</p>
-  </div>
-
-  <footer>
-    <p class="small">MIDIWeb Browser and MIDIWeb Player are apps by 5of12. They aren't part of LOOP.Y Flow. Loopy Pro and SMK-37 are trademarks of their owners.</p>
-    <a class="house" href="../tzr/"><img src="../assets/tzr-flows-128.png" alt="" width="40" height="40"><span>A TzR Flows project</span></a>
-  </footer>
+<style>
+.mhero{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);gap:56px;align-items:center}
+.ipad{border-radius:28px;padding:18px;background:linear-gradient(#26262d,#16161b);box-shadow:0 40px 80px -30px #000,inset 0 1px 0 #3c3c45}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px}.pts{list-style:none;margin:20px 0 0;padding:0}.pts li{padding:14px 0;border-top:1px solid var(--rule);color:var(--dim)}.pts b{color:var(--ink)}
+.msetup{list-style:none;margin:40px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.msetup>li{padding:26px;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--rule)}
+.msetup .n{display:inline-flex;width:40px;height:40px;border-radius:50%;box-shadow:inset 0 0 0 2px #3cc8ff;align-items:center;justify-content:center;font:700 20px/1 'Barlow Semi Condensed',sans-serif}.msetup h3{margin-top:16px;font-weight:600;font-size:27px;line-height:1.1}.msetup p{margin:10px 0 0;color:var(--dim)}
+.way{margin-top:14px;padding-top:14px;border-top:1px solid var(--rule)}.way b{display:block;font:600 19px/1.2 'Barlow Semi Condensed',sans-serif}.way span{color:var(--dim)}
+.addr{display:inline-block;margin-top:10px;padding:6px 12px;border-radius:7px;background:#16161D;box-shadow:inset 0 0 0 1px #2E2E38;font-size:16px;overflow-wrap:anywhere}
+@media (max-width:880px){.mhero,.cols,.msetup{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main>
+<div class="wrap mhero" style="padding-top: clamp(40px, 6vw, 80px); padding-bottom: clamp(56px, 7vw, 96px)">
+<div>
+<p style="margin: 0" class="st c1"><i></i>A side project, in testing</p>
+<h1 class="title" style="margin-top: 18px">Screen Mirror</h1>
+<p class="lead" style="margin-top: 22px">The SMK-37's screen, live on your iPad: next to Loopy Pro, or floating inside it. Experimental, and for testing.</p>
+<div class="acts"><a class="btn lit" href="#setup">Set it up</a><a class="btn dim" href="../screen/">Open the viewer</a></div>
+</div>
+<div class="ipad"><img src="../assets/screen.png" alt="The keyboard's screen in Loopy mode, mirrored on the iPad: the clips as rings, the bar and the tempo" style="display: block; width: 100%; border-radius: 12px"></div>
+</div>
+<section class="sec" aria-label="What it is and how it works">
+<div class="wrap cols">
+<div><h2 class="h2">What it is</h2><ul class="pts">
+<li><b>A package of its own for the SMK-37 Elite:</b> SCRNCAST, the screen version (…-SMK37-Elite-SCRNCAST.fwsc). It's LOOP.Y Flow as you know it, and it also sends its screen over USB MIDI to a viewer page.</li>
+<li><b>A side project:</b> it grows next to LOOP.Y Flow, one test version at a time. For playing, the STABLE version (MIDI only) stays the safe choice.</li>
+</ul></div>
+<div><h2 class="h2">How it works</h2><ul class="pts">
+<li>The keyboard keeps a copy of its screen, and sends only the 16 × 16 tiles that changed.</li>
+<li><b>Your MIDI always goes first.</b> Screen data only fills the room left after the notes, so it never holds them up.</li>
+<li>It sends only while a viewer asks for it, and stops within 10 seconds after the viewer closes. Nothing goes to Bluetooth or the TRS jack.</li>
+<li>The viewer confirms what it gets, so the keyboard never sends more than the iPad takes.</li>
+</ul></div>
+</div>
+</section>
+<section class="sec" id="setup" aria-labelledby="h-setup">
+<div class="wrap">
+<h2 class="h2" id="h-setup">Set it up</h2>
+<p class="lead">Four steps, about ten minutes the first time.</p>
+<ol class="msetup">
+<li><span class="n" aria-hidden="true">1</span><h3>Install SCRNCAST</h3><p>On the installer page, choose ALPHA · SMK-37 Elite · SCRNCAST, and install it as usual.</p><div class="acts" style="margin-top: 18px"><a class="btn dim" href="../install/">Open the installer</a></div></li>
+<li><span class="n" aria-hidden="true">2</span><h3>Get MIDIWeb Browser</h3><p>A free iPad app (iPadOS 17.6 or later): a web browser with MIDI. Its plugin, MIDIWeb Player, opens the viewer inside Loopy Pro.</p><div class="acts" style="margin-top: 18px"><a class="btn dim" href="https://apps.apple.com/app/midiweb-browser/id6757226617">Open in the App Store</a></div></li>
+<li><span class="n" aria-hidden="true">3</span><h3>Open the viewer</h3><span class="addr">tzrmes-max.github.io/TzR-Flows/screen/</span>
+<div class="way"><b>Next to Loopy</b><span>Open the address in MIDIWeb Browser, and put it next to Loopy Pro with Split View or Slide Over. It finds the keyboard by itself.</span></div>
+<div class="way"><b>Floating inside Loopy</b><span>In Loopy Pro, add MIDIWeb Player as a MIDI plugin, and open the same address in it. Set its MIDI in to LOOP.Y Drums, channel 15 only, and its MIDI out to LOOP.Y Drums. Keep your drum app on its own channel, not all channels. iOS gives plugins no SysEx, so in the plugin the screen comes on channel 15; the viewer switches by itself.</span></div>
+<div class="way"><b>On a computer</b><span>Open the address in Chrome or Edge, and allow MIDI.</span></div></li>
+<li><span class="n" aria-hidden="true">4</span><h3>Play</h3><p>The viewer says Live, with the version. ⚙︎ opens its settings: the speed (Fastest, Normal or Light), the keyboard's port, and a line with the messages, KB and frames each second, and the gaps.</p></li>
+</ol>
+<details class="help" style="margin-top: 40px">
+<summary>If something's off</summary>
+<ul>
+<li>Waiting for the screen: the keyboard needs SCRNCAST, the screen version. In the plugin, check its MIDI in and out, above.</li>
+<li>No MIDI port here: the page sees no keyboard. Open it in the MIDIWeb Browser app, or check the plugin's MIDI in and out.</li>
+<li>It lags: choose Normal or Light under ⚙︎.</li>
+<li>It stops: the viewer finds the keyboard again by itself. If it doesn't, reload the page.</li>
+<li>Back to normal: install the STABLE version (…-midi-only.fwsc) again. The keyboard plays the same, without the mirror.</li>
+</ul>
+</details>
+</div>
+</section>
 </main>
+<footer class="foot">
+<div class="wrap">
+<div class="fgrid">
+<section aria-labelledby="f-thanks">
+<h2 id="f-thanks">Thanks</h2>
+<ul>
+<li><b>Loopy Pro</b>, the looper and DAW that LOOP.Y Flow was made for, and the community around it.</li>
+<li><b>DnBOX</b>, the firmware LOOP.Y Flow is built on, and <b>Felucca</b>, which DnBOX grew from. Thank you to their authors, whose notices are in the source.</li>
+<li><b>M-VAVE</b>, for the SMK-37.</li>
+<li><b>M-Flasher</b>, a separate app by jvitkauskas, for a second way to install.</li>
+<li><b>MIDIWeb Browser</b>, the iPad app that shows the Screen Mirror.</li>
+</ul>
+</section>
+<section aria-labelledby="f-changes">
+<h2 id="f-changes">Every change, written down</h2>
+<ul>
+<li>All the technical work is in the changelog and the technical files: every change and every development, what is new in LOOP.Y Flow, and what comes from DnBOX as it was.</li>
+<li><a href="https://github.com/tzrmes-max/TzR-Flows/blob/main/CHANGELOG.md">The changelog, version by version</a></li>
+<li><a href="https://github.com/tzrmes-max/TzR-Flows/blob/main/BEHAVIOR.md">How everything works: every behaviour, and its tests</a></li>
+<li><a href="https://github.com/tzrmes-max/TzR-Flows/blob/main/APC40_IMPLEMENTATION.md">The APC40 mkII emulation</a></li>
+<li><a href="https://github.com/tzrmes-max/TzR-Flows/blob/main/BUILDING.md">Building it yourself</a></li>
+</ul>
+</section>
+<section aria-labelledby="f-license">
+<h2 id="f-license">License and source</h2>
+<ul>
+<li>LOOP.Y Flow is a modified version of DnBOX: free software under the GNU General Public License, version 3.</li>
+<li><a href="https://github.com/tzrmes-max/TzR-Flows">LOOP.Y Flow's source code and license</a></li>
+<li><a href="https://github.com/gobbajogger/DnBOX">DnBOX's source code</a></li>
+<li><a href="../firmware/licenses/">The licenses that come with each package</a></li>
+</ul>
+</section>
+<section aria-labelledby="f-terms">
+<h2 id="f-terms">No warranty, no affiliation</h2>
+<ul>
+<li>LOOP.Y Flow comes with no warranty of any kind. You install it at your own risk, so keep your backup.</li>
+<li>LOOP.Y Flow is an independent project. It isn't affiliated with, endorsed by or sponsored by M-VAVE, Loopy Pro, Akai Professional or the makers of any app named on this site.</li>
+<li>M-VAVE, SMK-37, Loopy Pro, APC40 and MIDIWeb are trademarks of their owners.</li>
+</ul>
+</section>
+</div>
+<div class="legal"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60.0" cy="39.0" r="22" fill="none" stroke="#ff6a3d" stroke-width="7"/><circle cx="74.8" cy="45.2" r="22" fill="none" stroke="#ffd23c" stroke-width="7"/><circle cx="81.0" cy="60.0" r="22" fill="none" stroke="#7cf04a" stroke-width="7"/><circle cx="74.8" cy="74.8" r="22" fill="none" stroke="#3cf0c8" stroke-width="7"/><circle cx="60.0" cy="81.0" r="22" fill="none" stroke="#3cc8ff" stroke-width="7"/><circle cx="45.2" cy="74.8" r="22" fill="none" stroke="#7a5cff" stroke-width="7"/><circle cx="39.0" cy="60.0" r="22" fill="none" stroke="#ff3cc8" stroke-width="7"/><circle cx="45.2" cy="45.2" r="22" fill="none" stroke="#ff4f6d" stroke-width="7"/><circle cx="60" cy="60" r="7" fill="#fff"/></svg><span>LOOP.Y Flow by <a href="../tzr/">TzR Flows</a>. Copyright © 2026 TzR Flows and the authors of DnBOX and Felucca. Made with love, free for the whole community.</span></div>
+</div>
+</footer>
 </body>
 </html>

@@ -2,124 +2,105 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Install with M-Flasher · LOOP.Y Flow</title>
-<meta name="description" content="Install LOOP.Y Flow on the M-VAVE SMK-37 with M-Flasher, the free desktop app for Windows, macOS and Linux.">
-<link rel="icon" href="../assets/tzr-flows-128.png">
+<meta name="description" content="Install LOOP.Y Flow on the SMK-37 with M-Flasher, the free desktop app for Windows, macOS and Linux: back up first, then write the .fwsc package.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:dark;--bg:#0b0b10;--card:#15151d;--line:#272734;--ink:#f2f2f6;--dim:#a6a6b8;--or:#ff6a3d;--mg:#ff3cc8;--cy:#3cc8ff;--ok:#3dd68c;--busy:#ffb23c}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:radial-gradient(900px 520px at 0% -8%,#ff3cc824,transparent 62%),radial-gradient(800px 480px at 100% 4%,#3cc8ff1c,transparent 60%),var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-a{color:var(--cy)}
-.wrap{max-width:760px;margin:0 auto;padding:0 18px}
-.grad{background:linear-gradient(90deg,var(--or),var(--mg) 52%,var(--cy));-webkit-background-clip:text;background-clip:text;color:transparent}
-.topbar{position:sticky;top:0;z-index:20;background:rgba(11,11,16,.8);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid #ffffff14}
-.tbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px;padding-top:10px;padding-bottom:10px}
-.parent{display:flex;align-items:center;gap:12px;flex:none}.parent img{width:36px;height:36px;display:block;border-radius:50%}
-.parent::after{content:"";width:1px;height:28px;background:#ffffff26}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);margin-inline-end:auto}
-.brand svg{width:34px;height:34px;flex:none}
-.brand b{display:block;font-size:19px;font-weight:800;line-height:1.1}
-.brand small{display:block;font-size:12.5px;font-weight:600;color:#d4d4e0;letter-spacing:.03em;line-height:1.2}
-.topbar nav{display:flex;gap:16px}
-.topbar nav a{flex:none;color:var(--dim);text-decoration:none;font-size:15px;padding:4px 0}.topbar nav a:hover{color:var(--ink)}
-h1{font-size:clamp(32px,7vw,44px);line-height:1.1;margin:28px 0 8px;font-weight:800;letter-spacing:-.01em}
-.lead{margin:0 0 18px;color:var(--dim);font-size:17px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:14px 0}
-.card h2{margin:0 0 6px;font-size:17px}
-.card p{margin:6px 0 0}
-.card ul{margin:6px 0 0;padding-inline-start:20px}.card li{margin:5px 0}
-ol.steps{list-style:none;margin:18px 0;padding:0;counter-reset:s;display:grid;gap:12px}
-ol.steps>li{counter-increment:s;position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 18px 14px 62px}
-ol.steps>li::before{content:counter(s);position:absolute;left:16px;top:14px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--or),var(--mg))}
-ol.steps h2{margin:3px 0 4px;font-size:17px}
-ol.steps p{margin:4px 0 0;color:#d8d8e2}
-.k{display:inline-block;padding:0 7px;border:1px solid #3a3a4a;border-radius:6px;background:#20202b;font-size:13.5px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
-.btn{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;padding:0 18px;border-radius:12px;border:0;background:linear-gradient(90deg,var(--or),var(--mg));color:#fff;font-weight:700;text-decoration:none}
-.os{display:grid;gap:4px;margin-top:8px;font-size:15px;color:var(--dim)}
-.os b{color:var(--ink)}
-.warn{border-color:#5a4216;background:#1f1a10}
-.warn h2{color:var(--busy)}
-.small{font-size:14px;color:var(--dim)}
-footer{margin:26px 0 40px}
-.house{display:flex;align-items:center;gap:12px;margin-top:14px;text-decoration:none;color:var(--dim);font-size:14px}
-.house img{width:40px;height:40px;border-radius:50%}
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&amp;family=Barlow+Semi+Condensed:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="../flow.css">
+<link rel="icon" href="../assets/tzr-flows-128.png">
 </head>
 <body>
-<header class="topbar">
-  <div class="wrap tbar">
-    <a class="parent" href="../tzr/" aria-label="TzR Flows"><img src="../assets/tzr-flows-128.png" alt="TzR Flows" width="36" height="36"></a>
-    <a class="brand" href="../" aria-label="LOOP.Y Flow, by TzR Flows"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60.0" cy="39.0" r="22" fill="none" stroke="#ff6a3d" stroke-width="7"/><circle cx="74.8" cy="45.2" r="22" fill="none" stroke="#ffd23c" stroke-width="7"/><circle cx="81.0" cy="60.0" r="22" fill="none" stroke="#7cf04a" stroke-width="7"/><circle cx="74.8" cy="74.8" r="22" fill="none" stroke="#3cf0c8" stroke-width="7"/><circle cx="60.0" cy="81.0" r="22" fill="none" stroke="#3cc8ff" stroke-width="7"/><circle cx="45.2" cy="74.8" r="22" fill="none" stroke="#7a5cff" stroke-width="7"/><circle cx="39.0" cy="60.0" r="22" fill="none" stroke="#ff3cc8" stroke-width="7"/><circle cx="45.2" cy="45.2" r="22" fill="none" stroke="#ff4f6d" stroke-width="7"/><circle cx="60" cy="60" r="7" fill="#fff"/></svg><span><b class="grad">LOOP.Y Flow</b><small>By TzR Flows</small></span></a>
-    <nav aria-label="Pages"><a href="../install/">Installer</a><a href="../">Home</a></nav>
-  </div>
+<header class="top">
+<div class="wrap bar">
+<a class="brand" href="../"><img src="../assets/tzr-flows-128.png" alt=""><b>LOOP.Y Flow</b></a>
+<nav class="nav" aria-label="Pages">
+<a href="../">Home</a>
+<a href="../try/">Try it</a>
+<a href="../lab/">Lab</a>
+<a href="../requests/">Requests</a>
+</nav>
+<a class="btn lit sm" href="../install/">Install</a>
+</div>
 </header>
-
-<main class="wrap">
-  <h1>Install with <span class="grad">M-Flasher</span></h1>
-  <p class="lead">M-Flasher is a free app for Windows, macOS and Linux. It backs up your SMK-37 and installs firmware over USB. Use it when the web installer doesn't work for you, or to bring back a keyboard that doesn't start.</p>
-
-  <div class="card">
-    <h2>Before you start</h2>
-    <ul>
-      <li>A computer with Windows, macOS or Linux, and a USB <b>data</b> cable (not a charge-only one).</li>
-      <li>The LOOP.Y Flow file for your keyboard, ending in <b>.fwsc</b>. On the <a href="../install/">installer page</a>, choose the version and your model, then <b>Download this package</b>. STABLE is the official version.</li>
-    </ul>
-  </div>
-
-  <ol class="steps">
-    <li>
-      <h2>Get M-Flasher</h2>
-      <p>The download page picks the right file for your computer.</p>
-      <a class="btn" href="https://jvitkauskas.github.io/m-apps/flasher/">M-Flasher download page</a>
-      <div class="os">
-        <span>The app isn't signed, so its first start asks one extra question:</span>
-        <span><b>Windows:</b> unzip it and open M-Flasher.exe. At “Windows protected your PC”, click <b>More info</b>, then <b>Run anyway</b>.</span>
-        <span><b>Mac:</b> drag it into Applications and open it. If macOS refuses, go to System Settings › Privacy &amp; Security and click <b>Open Anyway</b>.</span>
-        <span><b>Linux:</b> install the .deb or .rpm, or unpack the .tar.gz. Start it as yourself, not with sudo.</span>
-      </div>
-    </li>
-    <li>
-      <h2>Connect the keyboard</h2>
-      <p>Plug the cable straight into the computer, not into a hub. Quit other music apps.</p>
-    </li>
-    <li>
-      <h2>Put it in update mode</h2>
-      <p>In M-Flasher, click <span class="k">DOWNLOAD MODE</span>. Or, on the keyboard, hold <span class="k">OCT−</span> and <span class="k">OCT+</span> together for 5 seconds.</p>
-      <p>M-Flasher then says <span class="k">DOWNLOAD MODE</span>. The keyboard's screen doesn't change: that's normal. On a Mac, open M-Flasher soon after connecting: the keyboard may leave update mode after about 30 seconds.</p>
-    </li>
-    <li>
-      <h2>Back up first</h2>
-      <p>Click <span class="k">BACKUP FULL FLASH</span>, then <span class="k">SAVE FULL BACKUP</span>. The backup goes to Documents › M-Flasher › backups. Keep it.</p>
-    </li>
-    <li>
-      <h2>Install LOOP.Y Flow</h2>
-      <p>Click <span class="k">FLASH FIRMWARE</span>, then <span class="k">CHOOSE FILE</span>, and pick the .fwsc file. Click <span class="k">REVIEW &amp; FLASH</span>, check the summary, then click <span class="k">WRITE … SECTORS</span>.</p>
-      <p>It takes about 10 seconds. Keep the cable in until it's done. M-Flasher checks that the file is for your model before it writes.</p>
-    </li>
-    <li>
-      <h2>Restart</h2>
-      <p>Unplug the keyboard, then switch it off and on. It starts with the LOOP.Y Flow flower.</p>
-    </li>
-  </ol>
-
-  <div class="card warn">
-    <h2>If something goes wrong</h2>
-    <ul>
-      <li><b>Stuck, or the cable came out while it wrote:</b> connect it again and put it back in update mode: hold OCT− and OCT+ for 5 seconds, or, if the keyboard doesn't start, just connect it. Then write again. M-Flasher's <span class="k">OPERATION LOG</span> shows what happened.</li>
-      <li><b>M-Flasher doesn't find it:</b> try another cable and another USB port, with only one keyboard connected.</li>
-      <li><b>Back to how it was:</b> click <span class="k">RESTORE FULL FLASH</span>, pick your backup, then <span class="k">REVIEW &amp; RESTORE</span> and <span class="k">WRITE … SECTORS</span>.</li>
-      <li><b>Back to the M-VAVE firmware:</b> M-Flasher's <a href="https://jvitkauskas.github.io/m-apps/flasher/guide/">own guide</a> explains it.</li>
-    </ul>
-  </div>
-
-  <footer>
-    <p class="small">M-Flasher is a separate app by jvitkauskas. It isn't part of LOOP.Y Flow, and it isn't affiliated with M-VAVE. Its full guide: <a href="https://jvitkauskas.github.io/m-apps/flasher/guide/">jvitkauskas.github.io/m-apps/flasher/guide</a>.</p>
-    <p class="small">Rather not install an app? The <a href="../install/">web installer</a> works in Chrome or Edge on a computer.</p>
-    <a class="house" href="../tzr/"><img src="../assets/tzr-flows-128.png" alt="" width="40" height="40"><span>A TzR Flows project</span></a>
-  </footer>
+<style>
+.steps{list-style:none;margin:clamp(48px,6vw,72px) 0 0;padding:0}.steps li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:24px;padding-bottom:40px;position:relative}
+.steps li::before{content:'';position:absolute;left:27px;top:56px;bottom:0;width:2px;background:var(--rule)}.steps li:last-child::before{display:none}
+.num{width:56px;height:56px;border-radius:50%;box-shadow:inset 0 0 0 3px var(--c);display:flex;align-items:center;justify-content:center;font:700 24px/1 'Barlow Semi Condensed',sans-serif}
+.steps h2{margin-top:10px;font-weight:600;font-size:30px;line-height:1.1}.steps p{margin:10px 0 0;color:var(--dim);max-width:62ch}
+.k{display:inline-block;padding:1px 8px;border-radius:5px;background:#16161D;box-shadow:inset 0 0 0 1px #2E2E38;color:var(--ink);font:600 16px/1.5 'Barlow Semi Condensed',sans-serif;letter-spacing:.03em;white-space:nowrap}
+.os{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px}.os div{padding:16px 18px;border-radius:10px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--rule);color:var(--dim);font-size:16px}.os b{display:block;color:var(--ink);font:600 20px/1.2 'Barlow Semi Condensed',sans-serif;margin-bottom:6px}
+@media (max-width:880px){.os{grid-template-columns:minmax(0,1fr)}}@media (max-width:560px){.steps li{grid-template-columns:44px minmax(0,1fr);gap:16px}.num{width:44px;height:44px;font-size:20px}.steps li::before{left:21px;top:44px}}
+</style>
+<main class="wrap" style="max-width: 980px; padding-top: clamp(40px, 6vw, 80px); padding-bottom: clamp(56px, 7vw, 96px)">
+<h1 class="title">Install with M-Flasher</h1>
+<p class="lead" style="margin-top: 22px">M-Flasher is a free app for Windows, macOS and Linux. It backs up your SMK-37 and installs firmware over USB. Use it when the web installer doesn't work for you, or to bring back a keyboard that doesn't start.</p>
+<p style="margin: 16px 0 0; color: var(--mute); font-size: 16px">Rather not install an app? <a href="../install/">The web installer</a> works in Chrome or Edge on a computer.</p>
+<ol class="steps">
+<li class="c0"><span class="num" aria-hidden="true">1</span><div><h2>Before you start</h2><p>A computer with Windows, macOS or Linux, and a USB data cable, not a charge-only one. And the LOOP.Y Flow file for your keyboard, ending in .fwsc: on <a href="../install/">the installer page</a>, choose the version and your model, then Download this package. STABLE is the official version.</p></div></li>
+<li class="c1"><span class="num" aria-hidden="true">2</span><div><h2>Get M-Flasher</h2><p>The download page picks the right file for your computer. The app isn't signed, so its first start asks one extra question:</p>
+<div class="os"><div><b>Windows</b>Unzip it and open M-Flasher.exe. At “Windows protected your PC”, click More info, then Run anyway.</div><div><b>Mac</b>Drag it into Applications and open it. If macOS refuses: System Settings › Privacy &amp; Security › Open Anyway.</div><div><b>Linux</b>Install the .deb or .rpm, or unpack the .tar.gz. Start it as yourself, not with sudo.</div></div>
+<div class="acts" style="margin-top: 20px"><a class="btn dim" href="https://jvitkauskas.github.io/m-apps/flasher/">M-Flasher download page</a></div></div></li>
+<li class="c2"><span class="num" aria-hidden="true">3</span><div><h2>Connect the keyboard</h2><p>Plug the cable straight into the computer, not into a hub. Quit other music apps.</p></div></li>
+<li class="c3"><span class="num" aria-hidden="true">4</span><div><h2>Put it in update mode</h2><p>In M-Flasher, click <span class="k">DOWNLOAD MODE</span>. Or, on the keyboard, hold OCT− and OCT+ together for 5 seconds. M-Flasher then says DOWNLOAD MODE. The keyboard's screen doesn't change: that's normal. On a Mac, open M-Flasher soon after connecting: the keyboard may leave update mode after about 30 seconds.</p></div></li>
+<li class="c4"><span class="num" aria-hidden="true">5</span><div><h2>Back up first</h2><p>Click <span class="k">BACKUP FULL FLASH</span>, then <span class="k">SAVE FULL BACKUP</span>. The backup goes to Documents › M-Flasher › backups. Keep it.</p></div></li>
+<li class="c5"><span class="num" aria-hidden="true">6</span><div><h2>Install LOOP.Y Flow</h2><p>Click <span class="k">FLASH FIRMWARE</span>, then <span class="k">CHOOSE FILE</span>, and pick the .fwsc file. Click <span class="k">REVIEW &amp; FLASH</span>, check the summary, then <span class="k">WRITE … SECTORS</span>. It takes about 10 seconds. Keep the cable in until it's done: M-Flasher checks that the file is for your model before it writes.</p></div></li>
+<li class="c6"><span class="num" aria-hidden="true">7</span><div><h2>Restart</h2><p>Unplug the keyboard, then switch it off and on. It starts with the LOOP.Y Flow flower.</p></div></li>
+</ol>
+<details class="help" style="margin-top: 16px">
+<summary>If something goes wrong</summary>
+<ul>
+<li>Stuck, or the cable came out while it wrote: connect it again and put it back in update mode: hold OCT− and OCT+ for 5 seconds, or, if the keyboard doesn't start, just connect it. Then write again. M-Flasher's OPERATION LOG shows what happened.</li>
+<li>M-Flasher doesn't find it: try another cable and another USB port, with only one keyboard connected.</li>
+<li>Back to how it was: click RESTORE FULL FLASH, pick your backup, then REVIEW &amp; RESTORE and WRITE … SECTORS.</li>
+<li>Back to the M-VAVE firmware: <a href="https://jvitkauskas.github.io/m-apps/flasher/guide/">M-Flasher's own guide</a> explains it.</li>
+</ul>
+</details>
+<p style="margin: 28px 0 0; color: var(--mute); font-size: 15px; max-width: 70ch">M-Flasher is a separate app by jvitkauskas. It isn't part of LOOP.Y Flow, and it isn't affiliated with M-VAVE.</p>
 </main>
+<footer class="foot">
+<div class="wrap">
+<div class="fgrid">
+<section aria-labelledby="f-thanks">
+<h2 id="f-thanks">Thanks</h2>
+<ul>
+<li><b>Loopy Pro</b>, the looper and DAW that LOOP.Y Flow was made for, and the community around it.</li>
+<li><b>DnBOX</b>, the firmware LOOP.Y Flow is built on, and <b>Felucca</b>, which DnBOX grew from. Thank you to their authors, whose notices are in the source.</li>
+<li><b>M-VAVE</b>, for the SMK-37.</li>
+<li><b>M-Flasher</b>, a separate app by jvitkauskas, for a second way to install.</li>
+<li><b>MIDIWeb Browser</b>, the iPad app that shows the Screen Mirror.</li>
+</ul>
+</section>
+<section aria-labelledby="f-changes">
+<h2 id="f-changes">Every change, written down</h2>
+<ul>
+<li>All the technical work is in the changelog and the technical files: every change and every development, what is new in LOOP.Y Flow, and what comes from DnBOX as it was.</li>
+<li><a href="https://github.com/tzrmes-max/TzR-Flows/blob/main/CHANGELOG.md">The changelog, version by version</a></li>
+<li><a href="https://github.com/tzrmes-max/TzR-Flows/blob/main/BEHAVIOR.md">How everything works: every behaviour, and its tests</a></li>
+<li><a href="https://github.com/tzrmes-max/TzR-Flows/blob/main/APC40_IMPLEMENTATION.md">The APC40 mkII emulation</a></li>
+<li><a href="https://github.com/tzrmes-max/TzR-Flows/blob/main/BUILDING.md">Building it yourself</a></li>
+</ul>
+</section>
+<section aria-labelledby="f-license">
+<h2 id="f-license">License and source</h2>
+<ul>
+<li>LOOP.Y Flow is a modified version of DnBOX: free software under the GNU General Public License, version 3.</li>
+<li><a href="https://github.com/tzrmes-max/TzR-Flows">LOOP.Y Flow's source code and license</a></li>
+<li><a href="https://github.com/gobbajogger/DnBOX">DnBOX's source code</a></li>
+<li><a href="../firmware/licenses/">The licenses that come with each package</a></li>
+</ul>
+</section>
+<section aria-labelledby="f-terms">
+<h2 id="f-terms">No warranty, no affiliation</h2>
+<ul>
+<li>LOOP.Y Flow comes with no warranty of any kind. You install it at your own risk, so keep your backup.</li>
+<li>LOOP.Y Flow is an independent project. It isn't affiliated with, endorsed by or sponsored by M-VAVE, Loopy Pro, Akai Professional or the makers of any app named on this site.</li>
+<li>M-VAVE, SMK-37, Loopy Pro, APC40 and MIDIWeb are trademarks of their owners.</li>
+</ul>
+</section>
+</div>
+<div class="legal"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60.0" cy="39.0" r="22" fill="none" stroke="#ff6a3d" stroke-width="7"/><circle cx="74.8" cy="45.2" r="22" fill="none" stroke="#ffd23c" stroke-width="7"/><circle cx="81.0" cy="60.0" r="22" fill="none" stroke="#7cf04a" stroke-width="7"/><circle cx="74.8" cy="74.8" r="22" fill="none" stroke="#3cf0c8" stroke-width="7"/><circle cx="60.0" cy="81.0" r="22" fill="none" stroke="#3cc8ff" stroke-width="7"/><circle cx="45.2" cy="74.8" r="22" fill="none" stroke="#7a5cff" stroke-width="7"/><circle cx="39.0" cy="60.0" r="22" fill="none" stroke="#ff3cc8" stroke-width="7"/><circle cx="45.2" cy="45.2" r="22" fill="none" stroke="#ff4f6d" stroke-width="7"/><circle cx="60" cy="60" r="7" fill="#fff"/></svg><span>LOOP.Y Flow by <a href="../tzr/">TzR Flows</a>. Copyright © 2026 TzR Flows and the authors of DnBOX and Felucca. Made with love, free for the whole community.</span></div>
+</div>
+</footer>
 </body>
 </html>
