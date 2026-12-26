@@ -70,3 +70,9 @@ details.help li { margin-top: 10px; }
 @keyframes pulse { from { transform: scale(1.4); } to { transform: scale(1); } }
 @keyframes flow { from { left: 0; } to { left: calc(100% - 8px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Loopy Pro, wherever it's named: a link to its site, underlined in its own orange; its logo by the main mentions */
+a.lp { color: inherit; white-space: nowrap; text-decoration: underline; text-decoration-color: rgba(255, 154, 61, .55); text-decoration-thickness: .08em;
+  text-underline-offset: .18em; }
+a.lp:hover, a.lp:focus-visible { text-decoration-color: #ff9a3d; }
+.lpicon { display: inline-block; width: 1.1em; height: 1.1em; margin-right: .22em; vertical-align: -.2em; }
