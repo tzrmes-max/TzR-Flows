@@ -982,7 +982,6 @@ async function loadSelectedPackage() {
     if (product !== pkg.product) { sayK("badpkg"); return; }
     image = logicalImage(raw);
     selectedProduct = product;
-    if (typeof refreshJourney === "function") refreshJourney();
     // Never hand out the unverified remote URL: this Blob contains the bytes
     // already checked against the immutable package digest and model identity.
     verifiedDownload = { pkg, model, version: ver.version,
@@ -990,6 +989,9 @@ async function loadSelectedPackage() {
     say(`DnBOX ${ver.version} · ${MODELS[model] || model}`);
     $("go").disabled = writing || ctlNeedsResolution ||
       !hasVerifiedNightlySelection(currentVersion(), currentVersion()?.models?.[chosenModel]);
+    // LOOP.Y Flow (29.12.2026, the owner's report): the journey only after the verified download is recorded. Called
+    // before it, the stage saw the last package's download, and the wizard's Next stayed off after a new choice.
+    if (typeof refreshJourney === "function") refreshJourney();
     refreshMeta();
   } catch (e) { if (isLatest()) sayK("loadfail", e.message); }
 }
