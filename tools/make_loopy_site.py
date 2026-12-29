@@ -411,8 +411,10 @@ WIZARD_JS = r"""<script>
     for (const o of sel.options) {
       if (m && !o.value.includes("SMK-37 " + m)) continue;
       const v = (o.value.match(/^\S+/) || [""])[0], alpha = / ALPHA /.test(o.value);
-      add(alpha ? "ALPHA · SCRNCAST" : "STABLE · MIDI only",
+      const testing = !alpha && / — in testing/.test(o.textContent);   // (29.12.2026: newer than the site's version)
+      add(alpha ? "ALPHA · SCRNCAST" : testing ? "TEST · MIDI only" : "STABLE · MIDI only",
           alpha ? "LOOP.Y Flow " + v + ", the screen version, for testing: the keyboard's screen, live on your iPad."
+                : testing ? "LOOP.Y Flow " + v + ", the next version, in testing. Not sure? Take STABLE."
                 : "LOOP.Y Flow " + v + ", the official version. The one to play with.",
           !fileMode && o.value === sel.value,
           () => { fileMode = false; if (sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event("change")); } render(); });
@@ -457,7 +459,7 @@ WIZARD_JS = r"""<script>
       const v = $("version").value || "", ver = (v.match(/^\S+/) || [""])[0];   // all through the install
       const pkg = ($("download") && $("download").getAttribute("download")) || "";   // (the installer names it there)
       const own = $("stockfile") && $("stockfile").files && $("stockfile").files[0];
-      $("wzline").textContent = (fileMode ? "Your file" : "LOOP.Y Flow " + ver + (/ ALPHA /.test(v) ? " · ALPHA SCRNCAST" : " · STABLE"))
+      $("wzline").textContent = (fileMode ? "Your file" : "LOOP.Y Flow " + ver + (/ ALPHA /.test(v) ? " · ALPHA SCRNCAST" : / — in testing/.test((($("version").selectedOptions || [])[0] || {}).textContent || "") ? " · TEST" : " · STABLE"))
         + " → SMK-37" + (model() ? " " + model() : "");
       $("wzfile").textContent = fileMode ? (own ? own.name : "") : pkg;
     }

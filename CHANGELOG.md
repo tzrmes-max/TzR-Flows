@@ -14,7 +14,7 @@ LOOP.Y Flow turns DnBOX 0.0.26 into a MIDI controller for Loopy Pro on the M-VAV
 
 | Version | In short |
 | --- | --- |
-| [1.0.21](#1021-in-testing) | CHORD can follow the scale (FOLLOW), and each USB port shows by its own name in Loopy's mixer. In testing |
+| [1.0.21](#1021) | CHORD can follow the scale (FOLLOW), and each USB port shows by its own name in Loopy's mixer. On the website |
 | [1.0.20](#1020-alpha-the-screen-version-only) | The screen version's own USB port, LOOP.Y Screen. ALPHA, on the website |
 | [1.0.19](#1019) | Clips shown as they are, rows that stay put, and SCALE, CHORD and ARP at a long press. On the website |
 | [1.0.18](#1018-in-testing) | The bars stop with Loopy, and SCRNCAST sends far less. Went out in 1.0.19 |
@@ -47,7 +47,7 @@ LOOP.Y Flow turns DnBOX 0.0.26 into a MIDI controller for Loopy Pro on the M-VAV
 - **Loopy keeps time.** Loopy is the clock master, and the keyboard follows it from one port.
 - **No Bluetooth support for now: USB and the TRS jack.** Since December 22, the packages on the website come without the Bluetooth controller, the part built from JieLi's files, like DnBOX's own packages. The firmware is the same, and the BLUETOOTH menu shows NO IMAGE. Bluetooth is on the roadmap.
 
-## 1.0.21 (in testing)
+## 1.0.21
 
 **What changed**
 
@@ -79,7 +79,7 @@ LOOP.Y Flow turns DnBOX 0.0.26 into a MIDI controller for Loopy Pro on the M-VAV
   - The USB names, updated for LOOP.Y and the new ids.
 - USB descriptors. MIDI only: 2 ports, 133 bytes, id 0x3738. Screen version: 3 ports, 165 bytes, id 0x0005.
 - Compiled for the MIDI-only and the screen version, with no errors or warnings.
-- Not yet tested on the keyboard.
+- Tested by the owner on his keyboard, December 29, 2026. On the website since then, on his OK: the only version there, STABLE for the Elite and the Pro, and SCRNCAST as the ALPHA.
 
 ## 1.0.20 ALPHA (the screen version only)
 
