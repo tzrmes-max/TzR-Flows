@@ -432,11 +432,19 @@ static void apc40_introduction_reply(void)
 #define CDC_IF (2 + 2 * FELUCCA_UAC)
 #define UAC_AS_IF 2u
 #define UAC_OUT_IF 3u
-#define CFG_LEN (101 + 32 * X0X_SEQ_PORT + 74 * FELUCCA_CDC + 148 * FELUCCA_UAC)
+/* LOOP.Y Flow 1.0.20 (29.12.2026, the owner's request): the screen version has a third port, "LOOP.Y Screen" (cable 2),
+ * for its viewer alone, so the screen no longer goes out on LOOP.Y Drums. bcdDevice +0.04, so hosts read it again. */
+#if X0X_SEQ_PORT && X0X_TZR_SCREEN
+#define TZR_SCR_PORT 1
+#else
+#define TZR_SCR_PORT 0
+#endif
+#define CFG_LEN (101 + 32 * X0X_SEQ_PORT + 32 * TZR_SCR_PORT + 74 * FELUCCA_CDC + 148 * FELUCCA_UAC)
 #define USB_NIF (2 + 2 * FELUCCA_UAC + 2 * FELUCCA_CDC)
 #if FELUCCA_CDC
 static const uint8_t DEV_DESC[18] = {18, 1, 0x00, 0x02, 0xEF, 0x02, 0x01, 64, 0x09, 0x12, 0x01, 0x00,
-                                     0x01 + 0x20 * FELUCCA_UAC + 0x42 * X0X_SEQ_PORT, 0x03, 1, 2, 0, 1};   /* misc/IAD */
+                                     0x01 + 0x20 * FELUCCA_UAC + 0x42 * X0X_SEQ_PORT + 0x04 * TZR_SCR_PORT, 0x03, 1, 2, 0,
+                                     1};   /* misc/IAD */
 static const uint8_t CFG_DESC[] = {
     9, 2, CFG_LEN & 0xFF, CFG_LEN >> 8, USB_NIF, 1, 0, 0x80, 50,
     8, 0x0B, 0, 2 + 2 * FELUCCA_UAC, 1, 1, 0, 0,        /* IAD: audio + MIDI (IF 0-1, 0-3) */
@@ -453,7 +461,8 @@ static const uint8_t CFG_DESC[] = {
 #endif
 #endif
 static const uint8_t DEV_DESC[18] = {18, 1, 0x10, 0x01, 0, 0, 0, 64, 0x09, 0x12, FELUCCA_USB_PID & 0xFF,
-                                     FELUCCA_USB_PID >> 8, 0x00 + 0x20 * FELUCCA_UAC + 0x42 * X0X_SEQ_PORT, 0x03,
+                                     FELUCCA_USB_PID >> 8, 0x00 + 0x20 * FELUCCA_UAC + 0x42 * X0X_SEQ_PORT + 0x04 * TZR_SCR_PORT,
+                                     0x03,
                                      1, 2, 0, 1};
 static const uint8_t CFG_DESC[] = {
     9, 2, CFG_LEN & 0xFF, CFG_LEN >> 8, USB_NIF, 1, 0, 0x80, 50,
@@ -469,7 +478,27 @@ static const uint8_t CFG_DESC[] = {
     9, 0x24, 1, 0x00, 0x01, 9, 0, 1, 1,
 #endif
     9, 4, 1, 0, 2, 1, 3, 0, 0,
-#if X0X_SEQ_PORT
+#if TZR_SCR_PORT
+    /* LOOP.Y Flow 1.0.20: three ports. Cable 0 "LOOP.Y Control" (embedded jacks 1 in, 3 out; string 4), cable 1
+     * "LOOP.Y Drums" (5, 7; string 5), cable 2 "LOOP.Y Screen" (9, 11; string 6): the viewer's alone. */
+    7, 0x24, 1, 0x00, 0x01, 0x81, 0x00,
+    6, 0x24, 2, 1, 1, 4,
+    6, 0x24, 2, 2, 2, 0,
+    9, 0x24, 3, 1, 3, 1, 2, 1, 4,
+    9, 0x24, 3, 2, 4, 1, 1, 1, 0,
+    6, 0x24, 2, 1, 5, 5,
+    6, 0x24, 2, 2, 6, 0,
+    9, 0x24, 3, 1, 7, 1, 6, 1, 5,
+    9, 0x24, 3, 2, 8, 1, 5, 1, 0,
+    6, 0x24, 2, 1, 9, 6,
+    6, 0x24, 2, 2, 10, 0,
+    9, 0x24, 3, 1, 11, 1, 10, 1, 6,
+    9, 0x24, 3, 2, 12, 1, 9, 1, 0,
+    9, 5, 0x01, 2, 64, 0, 0, 0, 0,
+    7, 0x25, 1, 3, 1, 5, 9,
+    9, 5, 0x81, 2, 64, 0, 0, 0, 0,
+    7, 0x25, 1, 3, 3, 7, 11,
+#elif X0X_SEQ_PORT
     /* LOOP.Y Flow: two ports. Embedded jacks 1 (in) and 3 (out) are cable 0, "LOOP.Y Control" (string 4);
      * embedded jacks 5 and 7 are cable 1, "LOOP.Y Drums" (string 5). */
     7, 0x24, 1, 0x00, 0x01, 0x61, 0x00,
@@ -539,6 +568,11 @@ static const uint8_t STR5[] = {26, 3, 'L', 0, 'O', 0, 'O', 0, 'P', 0, '.', 0, 'Y
                                'm', 0, 's', 0};                                 /* port 2: the sequencer */
 _Static_assert(sizeof STR4 == 30 && sizeof STR5 == 26, "USB jack name lengths");
 #endif
+#if TZR_SCR_PORT
+static const uint8_t STR6[] = {28, 3, 'L', 0, 'O', 0, 'O', 0, 'P', 0, '.', 0, 'Y', 0, ' ', 0, 'S', 0, 'c', 0, 'r', 0, 'e', 0,
+                               'e', 0, 'n', 0};                                 /* port 3: the screen's viewer */
+_Static_assert(sizeof STR6 == 28, "USB jack name length");
+#endif
 #if defined(FELUCCA_LOADER) && BOARD_SMK37
 #include "usb_product_name.h"           /* model-specific update-mode USB name */
 #elif defined(FELUCCA_LOADER)
@@ -583,6 +617,12 @@ static int get_desc(uint32_t wvalue, const uint8_t **d, uint16_t *l)
         case 5:
             *d = STR5;
             *l = sizeof STR5;
+            return 1;
+#endif
+#if TZR_SCR_PORT
+        case 6:
+            *d = STR6;
+            *l = sizeof STR6;
             return 1;
 #endif
         default:
@@ -1133,6 +1173,12 @@ static void ep1_rx(void)
         uint32_t port2 = 0u;                                   /* LOOP.Y Flow: a packet for the Drums port */
 #if X0X_SEQ_PORT
         port2 = ep1rx[i] >> 4;
+#endif
+#if TZR_SCR_PORT
+        if (port2 >= 2u) {                                     /* LOOP.Y Flow 1.0.20: LOOP.Y Screen, the */
+            tzr_scr_rx(cin, &ep1rx[i + 1]);                    /* viewer's own: nothing on it goes elsewhere */
+            continue;
+        }
 #endif
 #if X0X_TZR_SCREEN
         /* LOOP.Y Flow 1.0.17B: the screen viewer inside an AUv3 host, where iOS passes no SysEx: channel 15's

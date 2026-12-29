@@ -45,6 +45,31 @@ LOOP.Y Flow turns DnBOX 0.0.26 into a MIDI controller for Loopy Pro on the M-VAV
 - **Loopy keeps time.** Loopy is the clock master, and the keyboard follows it from one port.
 - **No Bluetooth support for now: USB and the TRS jack.** Since December 22, the packages on the website come without the Bluetooth controller, the part built from JieLi's files, like DnBOX's own packages. The firmware is the same, and the BLUETOOTH menu shows NO IMAGE. Bluetooth is on the roadmap.
 
+## 1.0.20 ALPHA (the screen version only)
+
+**What changed**
+
+- **The screen has a USB port of its own: LOOP.Y Screen.** The screen version (SCRNCAST) now has three ports. The screen goes to the viewer on LOOP.Y Screen, and no longer on LOOP.Y Drums. LOOP.Y Control and LOOP.Y Drums stay as they are.
+- **Nothing else on LOOP.Y Screen.** The keyboard takes only the viewer's requests there: its SysEx, and channel 15's CC 103 to 106. The viewer may still ask on LOOP.Y Control.
+- **The MIDI-only packages (STABLE) stay 1.0.19.** Nothing in them changed.
+
+**Why**
+
+- On December 29, the owner's MIDI monitor showed a stream of channel-15 messages on LOOP.Y Drums (CC 102, then Poly Aftertouch with random-looking notes and values) while nothing played. It was the screen, sent to a viewer inside Loopy, among the drums. He asked for a separate USB port for the screen.
+
+**How it works**
+
+- The USB descriptor gets a third jack pair on cable 2, named by string 6. It is in the screen version only (`TZR_SCR_PORT`, from `X0X_SEQ_PORT` and `X0X_TZR_SCREEN`). bcdDevice is 3.46 (3.42 before), so a computer reads the new descriptor instead of a cached one.
+- `tzr_scr_take()` sends on cable 2. A packet that arrives on cable 2 goes to `tzr_scr_rx()` only. It collects the viewer's SysEx apart from the installer's, so nothing on that port reaches the engine, the clock or the APC40.
+- The viewer page picks LOOP.Y Screen first, when it's there. In Loopy, MIDIWeb Player gets LOOP.Y Screen as its MIDI input and output.
+
+**Checked**
+
+- Applied to a clean DnBOX 0.0.26: 98 files, the same list as 1.0.19.
+- The USB descriptors, for both versions. MIDI only: 2 ports, 133 bytes, bcdDevice 3.42, as before. Screen version: 3 ports, 165 bytes, bcdDevice 3.46. In both, the lengths, the jacks and the strings match.
+- Compiled for the MIDI-only and the screen version, with no errors or warnings.
+- Not on the website yet. It goes there after the owner tests it on the keyboard.
+
 ## 1.0.19
 
 **What changed**

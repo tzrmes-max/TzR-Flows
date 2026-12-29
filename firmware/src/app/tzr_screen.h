@@ -11,11 +11,13 @@
  * - The main loop (tzr_scr_poll) turns dirty tiles into messages, the coolest first (one pick in four goes in turn,
  *   so the hot ones move too), while less than 640 bytes wait to go: a tile is read when it is queued, so the
  *   viewer gets the newest pixels, and a tile that just changed never waits behind a long queue.
- * - ep1_tx (usb.c) adds the screen after the MIDI of its batch, on LOOP.Y Drums (USB cable 1), never before MIDI.
+ * - ep1_tx (usb.c) adds the screen after the MIDI of its batch, never before MIDI: on LOOP.Y Screen (USB cable 2), the
+ *   viewer's own port (1.0.20, the owner's request: 1.0.17 to 1.0.19 sent it on LOOP.Y Drums, among the drums).
  *   SysEx: one whole message, never split (at most 16 packets, one batch), so no note lands inside it. Channel 15:
  *   CC 102 = the message's length, then Poly Aftertouch pairs of its bytes; notes on other channels may come
  *   between. Nothing goes to Bluetooth or the TRS jack, and nothing at all while no viewer asks.
- * - The viewer, on LOOP.Y Control or LOOP.Y Drums: SysEx F0 7D 4C op [arg [flags]] F7, or channel 15's CC 103 to
+ * - The viewer, on LOOP.Y Screen (1.0.20; LOOP.Y Control and LOOP.Y Drums still take it): SysEx F0 7D 4C op [arg
+ *   [flags]] F7 (on Control or Screen), or channel 15's CC 103 to
  *   106 (= op 70 to 73), its value the arg. 70 START (again at least every 10 s, or ACKs; arg 1 to 127: one message every arg
  *   batches of ep1_tx, 2,000 a second; flags bit 0: it acknowledges), 71 STOP, 72 REFRESH (all of it again), 73 ACK (arg:
  *   the seq of its newest message). START by SysEx: the screen goes as SysEx; by CC: on channel 15. With ACKs the
@@ -144,6 +146,33 @@ static void tzr_scr_cmd(uint8_t op, uint8_t arg, uint8_t mode, uint8_t flags)
         if ((int32_t)(a - tzr_scr_acked) > 0)
             tzr_scr_acked = a;
         tzr_scr_rx_ack++;
+    }
+}
+
+/* usb.c (the USB ISR), LOOP.Y Flow 1.0.20: a packet on LOOP.Y Screen (cable 2), the viewer's own port. Its SysEx
+ * F0 7D 4C op [arg [flags]] F7 and its channel-15 CC 103-106 are taken; nothing else on this port goes anywhere */
+static uint8_t tzr_scr_sx[8], tzr_scr_sxn;
+static void tzr_scr_rx(uint32_t cin, const uint8_t *b)
+{
+    uint32_t k, nb;
+    if (cin == 0xBu && b[0] == 0xBEu && b[1] >= 0x67u && b[1] <= 0x6Au) {
+        tzr_scr_cmd((uint8_t)(0x70u + b[1] - 0x67u), b[2], 1u, 1u);
+        return;
+    }
+    if (cin < 4u || cin > 7u)
+        return;
+    nb = cin == 4u || cin == 7u ? 3u : cin == 6u ? 2u : 1u;
+    for (k = 0; k < nb; k++) {
+        uint8_t c = b[k];
+        if (c == 0xF0u)
+            tzr_scr_sxn = 0;
+        if (tzr_scr_sxn < sizeof tzr_scr_sx)
+            tzr_scr_sx[tzr_scr_sxn++] = c;
+        if (c == 0xF7u) {
+            if (tzr_scr_sxn >= 5u && tzr_scr_sx[0] == 0xF0u && tzr_scr_sx[1] == 0x7Du && tzr_scr_sx[2] == 0x4Cu)
+                tzr_scr_cmd(tzr_scr_sx[3], tzr_scr_sxn >= 6u ? tzr_scr_sx[4] : 0u, 0u, tzr_scr_sxn >= 7u ? tzr_scr_sx[5] : 0u);
+            tzr_scr_sxn = 0;
+        }
     }
 }
 
@@ -397,7 +426,9 @@ static void tzr_scr_poll(uint32_t now, const char *version)
     }
 }
 
-/* ep1_tx (TIMER5): after the batch's MIDI (n bytes in ep), the screen on cable 1. SysEx: one whole message.
+#define TZR_SCR_CABLE 0x20u                               /* LOOP.Y Flow 1.0.20: cable 2, LOOP.Y Screen (usb.c) */
+
+/* ep1_tx (TIMER5): after the batch's MIDI (n bytes in ep), the screen on cable 2. SysEx: one whole message.
  * Channel 15: CC 102 = the message's length without F0 and F7, then Poly Aftertouch with two of its bytes each. */
 static uint32_t tzr_scr_take(uint8_t *ep, uint32_t n)
 {
@@ -421,7 +452,7 @@ static uint32_t tzr_scr_take(uint8_t *ep, uint32_t n)
         for (i = 0; i < len; i += 3u) {
             uint32_t k = len - i >= 3u ? 3u : len - i;
             uint32_t cin = k == 3u && len - i > 3u ? 4u : k == 1u ? 5u : k == 2u ? 6u : 7u;
-            ep[n] = (uint8_t)(0x10u | cin);               /* cable 1: LOOP.Y Drums */
+            ep[n] = (uint8_t)(TZR_SCR_CABLE | cin);       /* LOOP.Y Screen */
             for (j = 0; j < 3u; j++)
                 ep[n + 1u + j] = j < k ? tzr_scr_q[(r + 1u + i + j) % TZR_SCR_Q] : 0u;
             n += 4u;
@@ -435,13 +466,13 @@ static uint32_t tzr_scr_take(uint8_t *ep, uint32_t n)
     if (!cpos) {
         if (n + 4u > 64u)
             return n;
-        ep[n] = 0x1Bu; ep[n + 1u] = 0xBEu; ep[n + 2u] = 0x66u; ep[n + 3u] = (uint8_t)(len - 2u);
+        ep[n] = TZR_SCR_CABLE | 0xBu; ep[n + 1u] = 0xBEu; ep[n + 2u] = 0x66u; ep[n + 3u] = (uint8_t)(len - 2u);
         n += 4u;
         cpos = 1u;
     }
     while (cpos && n + 4u <= 64u) {
         uint32_t at = cpos - 1u, clen = len - 2u;         /* the bytes between F0 and F7 */
-        ep[n] = 0x1Au; ep[n + 1u] = 0xAEu;
+        ep[n] = TZR_SCR_CABLE | 0xAu; ep[n + 1u] = 0xAEu;
         ep[n + 2u] = tzr_scr_q[(r + 2u + at) % TZR_SCR_Q];
         ep[n + 3u] = at + 1u < clen ? tzr_scr_q[(r + 3u + at) % TZR_SCR_Q] : 0u;
         n += 4u;

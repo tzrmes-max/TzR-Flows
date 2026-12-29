@@ -240,6 +240,7 @@ function lfChannel(got) {
     sel.innerHTML = outs.map(o => `<option value="${o.id}">${(o.name || o.id).replace(/[<&]/g, '')}</option>`).join('') ||
       '<option value="">No MIDI outputs</option>';
     let pick = outs.find(o => o.id === keep && keep) ||
+      outs.find(o => /loop\.?y/i.test(o.name || '') && /screen/i.test(o.name || '')) ||   // 1.0.20: its own port
       outs.find(o => /loop\.?y/i.test(o.name || '') && /control/i.test(o.name || '')) ||
       outs.find(o => /loop\.?y/i.test(o.name || '') && !/drum/i.test(o.name || '')) ||
       outs.find(isOurs) || outs[0] || null;     // (inside a plugin: the host's port)
@@ -268,7 +269,7 @@ function lfChannel(got) {
       status('Waiting for the screen', 'busy');
       hint('<p><b>No screen yet.</b> The keyboard needs <b>SCRNCAST</b>, the screen version of LOOP.Y Flow (ALPHA): in the ' +
         'installer, <b>ALPHA · SMK-37 Elite · SCRNCAST</b>.</p>' + (ours ? '' :
-        '<p><b>Inside Loopy (MIDIWeb Player):</b> its MIDI input from <b>LOOP.Y Drums</b>, channel 15, and its MIDI output to <b>LOOP.Y Drums</b>.</p>') +
+        '<p><b>Inside Loopy (MIDIWeb Player):</b> its MIDI input from <b>LOOP.Y Screen</b>, channel 15, and its MIDI output to <b>LOOP.Y Screen</b> (before 1.0.20: <b>LOOP.Y Drums</b>, both ways).</p>') +
         '<p>Port: ' + (out.name || '').replace(/[<&]/g, '') + ' · ' + (mode ? 'channel 15' : 'SysEx') + '. ⚙︎ to choose another.</p>' + GUIDE);
     } else {
       status('Live' + (version ? ' · ' + version : ''), 'ok');
