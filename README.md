@@ -11,7 +11,7 @@ Full native integration between the M-VAVE SMK-37 and Loopy Pro, in free firmwar
 
 ## What it does
 
-- **Clips, in sync with Loopy.** The keyboard talks to Loopy Pro as an APC40 mkII. The 16 pads launch and record clips in Loopy's colours. The screen finds the clips in your Loopy project automatically, and shows each one as it plays, records or waits to start, with a counter for the bars of the loop.
+- **Clips, in sync with Loopy.** The keyboard talks to Loopy Pro as an APC40 mkII. The 16 pads launch and record clips in Loopy's colours. The screen finds the clips in your Loopy project automatically, and shows each one as it plays, records or waits to start.
 - **Keys for your instruments.** Scales, chords and an arpeggiator, with latch. Chords play from the lowest octave, single notes above it. The wheels send pitch bend and modulation (CC 1).
 - **Drum pads.** Hold FADER BANK and the 16 pads become drum pads, each with its own colour and GM note, with velocity and aftertouch.
 - **Drum sequencer.** A built-in step sequencer plays your drum app in time with Loopy's clock, on its own USB port.
