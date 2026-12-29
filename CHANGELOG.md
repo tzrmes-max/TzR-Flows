@@ -70,7 +70,7 @@ LOOP.Y Flow turns DnBOX 0.0.26 into a MIDI controller for Loopy Pro on the M-VAV
 - Applied to a clean DnBOX 0.0.26: 98 files, the same list as 1.0.19.
 - The USB descriptors, for both versions. MIDI only: 2 ports, 133 bytes, bcdDevice 3.42, as before. Screen version: 3 ports, 165 bytes, bcdDevice 3.46. In both, the lengths, the jacks and the strings match.
 - Compiled for the MIDI-only and the screen version, with no errors or warnings.
-- Not on the website yet. It goes there after the owner tests it on the keyboard.
+- Tested by the owner on his keyboard and iPad, December 29, 2026 (1.0.20B): LOOP.Y Screen shows in Loopy, and nothing from the screen reaches LOOP.Y Drums anymore. On the website as the ALPHA package since then, on his OK. STABLE stays 1.0.19.
 
 ## 1.0.19
 
