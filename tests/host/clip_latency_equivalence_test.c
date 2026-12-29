@@ -11,7 +11,7 @@
 
 typedef struct {
     uint8_t ck_scale, ck_root, ck_snap, ck_chord, ck_inv;
-    uint8_t ck_ord, ck_oct, ck_gate;
+    uint8_t ck_ord, ck_oct, ck_gate, ck_x1;   /* ck_x1: 1.0.21 CHORD FOLLOW (bit 6), 0 here */
 } settings_t;
 static struct { settings_t set; } proj;
 typedef struct {
@@ -35,11 +35,11 @@ static uint32_t counted_mask(uint32_t scale, uint32_t root)
     mask_calls++;
     return ck_mask(scale, root);
 }
-static uint32_t counted_notes(uint32_t note, uint32_t m, uint32_t snap,
-                              int32_t type, uint32_t inv, uint8_t *out)
+static uint32_t counted_notes_f(uint32_t note, uint32_t m, uint32_t snap,
+                                int32_t type, uint32_t inv, uint32_t follow, uint8_t *out)
 {
     notes_calls++;
-    return ck_notes(note, m, snap, type, inv, out);
+    return ck_notes_f(note, m, snap, type, inv, follow, out);
 }
 static void ck_arp_stop_note(void)
 {

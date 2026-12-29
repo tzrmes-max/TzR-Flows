@@ -70,7 +70,7 @@ def main():
         for model in ("pro", "elite"):
             for version in (None, "0.1.3", "99.99.99"):
                 label = version if version is not None else "DEV"
-                expected = f"LOOP.Y Flow SMK37 {model.upper()}"   # LOOP.Y Flow: no version in the name
+                expected = "LOOP.Y"   # LOOP.Y Flow 1.0.21: short, so each port shows by its own name
                 result = compile_one(source, binary, model, version, expected)
                 assert result.returncode == 0, result.stderr
                 result = subprocess.run([str(binary)], cwd=ROOT, capture_output=True, text=True)
@@ -78,13 +78,15 @@ def main():
                 assert expected in result.stdout, result.stdout
                 # M-Flasher v0.11 discovers USB MIDI units by a model token
                 # in the OS port name (src/midi.rs NAMES/unit_of), not SysEx.
-                assert mflasher_recognizes(expected) and "smk37" in expected.lower()
+                # LOOP.Y Flow 1.0.21: the running app is no longer one of them
+                # (its update mode is by the keys); the update loader is.
+                assert not mflasher_recognizes(expected)
                 assert "fm-1" not in expected.lower()
                 print(result.stdout.strip())
         # Compile the real descriptor without the optional display flags. These
         # direct/MKE build paths previously fell through to the FM-1 descriptor.
         for model in ("SMK-37 Pro", "SMK-37 Elite", "MKE-P37"):
-            expected = f"LOOP.Y Flow {model}"
+            expected = "LOOP.Y"
             args = ["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
                     "-DBOARD_SMK37=1", f'-DSMK_MODEL="{model}"',
                     f'-DEXPECTED="{expected}"', "-Ifirmware/src", str(source), "-o", str(binary)]
@@ -95,6 +97,7 @@ def main():
             print(result.stdout.strip())
         for model in ("SMK-37 Pro", "SMK-37 Elite", "MKE-P37"):
             expected = model + " Update"
+            assert mflasher_recognizes(expected) or model == "MKE-P37"   # M-Flasher finds the SMK loaders
             result = subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
                                      "-DBOARD_SMK37=1", "-DFELUCCA_LOADER=1", f'-DSMK_MODEL="{model}"',
                                      f'-DEXPECTED="{expected}"', "-Ifirmware/src", str(source), "-o", str(binary)],
@@ -125,10 +128,10 @@ def main():
                                     cwd=ROOT, capture_output=True, text=True)
             assert result.returncode != 0, "invalid board/model flags were accepted"
         print("PASS non-SMK, conflicting and missing model definitions rejected")
-        too_long = "1" * 125
-        args = ["cc", "-std=c11", "-DBOARD_SMK37=1", "-DX0X_USB_37ELITE=1", f'-DTZR_NAME="{too_long}"',
+        too_long = "1" * 127   # 2 + 2 * 127 > 255 (1.0.21: the USB name alone, without the model)
+        args = ["cc", "-std=c11", "-DBOARD_SMK37=1", "-DX0X_USB_37ELITE=1", f'-DTZR_USB_NAME="{too_long}"',
                 '-DEXPECTED="x"', "-Ifirmware/src", str(source), "-o", str(binary)]
-        result = subprocess.run(args, cwd=ROOT, capture_output=True, text=True)   # LOOP.Y Flow: a long TZR_NAME
+        result = subprocess.run(args, cwd=ROOT, capture_output=True, text=True)   # LOOP.Y Flow: a long USB name
         assert result.returncode != 0 and "USB product name exceeds" in result.stderr, result.stderr
         print("PASS oversized USB product name rejected at compile time")
 
@@ -138,8 +141,9 @@ def main():
     assert '*d = (const uint8_t *)&STR2;' in usb
     assert '0x09, 0x12, FELUCCA_USB_PID & 0xFF' in usb  # existing VID/PID unchanged
     # LOOP.Y Flow: its own PID (1.0.16: 0x3737, for the public release), so an iPad shows its names and two ports,
-    # not a cached "X0X FM-1"
-    assert "#if BOARD_SMK37 && X0X_SEQ_PORT" in usb and "#define FELUCCA_USB_PID 0x3737" in usb
+    # not a cached "X0X FM-1". 1.0.21, for its new USB name: 0x3738, and the screen version (three ports) 0x0005.
+    assert "#if BOARD_SMK37 && X0X_SEQ_PORT" in usb and "#define FELUCCA_USB_PID 0x3738" in usb
+    assert "#if BOARD_SMK37 && X0X_SEQ_PORT && TZR_SCR_PORT" in usb and "#define FELUCCA_USB_PID 0x0005" in usb
     assert "#define FELUCCA_USB_PID 0x0001   /* the update loader is 0x0002 */" in usb      # DnBOX's builds keep 0x0001
     assert "#define FELUCCA_USB_PID 0x0002" in (ROOT / "firmware/loader/loader.c").read_text()   # the loader keeps 0x0002
     assert "'F', 0, 'e', 0, 'l', 0, 'u'" in usb  # loader name unchanged

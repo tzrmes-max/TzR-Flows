@@ -14,6 +14,8 @@ LOOP.Y Flow turns DnBOX 0.0.26 into a MIDI controller for Loopy Pro on the M-VAV
 
 | Version | In short |
 | --- | --- |
+| [1.0.21](#1021-in-testing) | CHORD can follow the scale (FOLLOW), and each USB port shows by its own name in Loopy's mixer. In testing |
+| [1.0.20](#1020-alpha-the-screen-version-only) | The screen version's own USB port, LOOP.Y Screen. ALPHA, on the website |
 | [1.0.19](#1019) | Clips shown as they are, rows that stay put, and SCALE, CHORD and ARP at a long press. On the website |
 | [1.0.18](#1018-in-testing) | The bars stop with Loopy, and SCRNCAST sends far less. Went out in 1.0.19 |
 | [1.0.17B](#1017b-in-testing) | The screen version's second take: faster, steadier, and floating inside Loopy. ALPHA, in testing |
@@ -44,6 +46,40 @@ LOOP.Y Flow turns DnBOX 0.0.26 into a MIDI controller for Loopy Pro on the M-VAV
 - **MIDI only.** The sound engines aren't compiled in. That frees about half of the code space, and the processor only does MIDI. The sequencers still send the same notes at the same times.
 - **Loopy keeps time.** Loopy is the clock master, and the keyboard follows it from one port.
 - **No Bluetooth support for now: USB and the TRS jack.** Since December 22, the packages on the website come without the Bluetooth controller, the part built from JieLi's files, like DnBOX's own packages. The firmware is the same, and the BLUETOOTH menu shows NO IMAGE. Bluetooth is on the roadmap.
+
+## 1.0.21 (in testing)
+
+**What changed**
+
+- **CHORD can follow the scale: FOLLOW.** A new field on the CHORD page, after STRUM: OFF (the default) or SCALE. With SCALE on, a chord takes its notes from the scale and keeps its size. In B minor, MAJ on E plays E G B, on C# C# E G, and on D D F# A. A 7th chord stays a 7th chord. With SCALE off, or FOLLOW off, the chords are as before.
+- **Each port shows by its own name in Loopy's mixer.** The keyboard's USB name is now LOOP.Y (it was LOOP.Y Flow SMK37 ELITE). The ports keep their names: LOOP.Y Control, LOOP.Y Drums and, in the screen version, LOOP.Y Screen.
+- **New USB ids.** The MIDI-only packages are 0x3738 (0x3737 before), and the screen version is 0x0005 (0x0004 before). An iPad shows the keyboard as a new device once. In Loopy, pick its ports again: LOOP.Y Control in the Loopy setup step, the clock, and your instruments' MIDI sources.
+- **M-Flasher no longer finds the running keyboard.** For its update mode, hold OCT− and OCT+ together for 5 seconds. The update loader keeps its name, and M-Flasher finds it.
+
+**Why**
+
+- On December 29, the owner asked for the chords to stay in the scale when SCALE is on, as an option on the CHORD page, off by default.
+- In Loopy's mixer, all three LOOP.Y strips read LOOP.Y FLOW. An iPad names a port with the device's name first, and Loopy shows about the first 11 letters. The owner asked to rename them in all packages, as the firmware isn't released yet.
+- An iPad keeps the names it first saw for a USB id, so the new names need new ids.
+
+**How it works**
+
+- FOLLOW is bit 6 of `ck_x1`, saved with the settings. An older project loads OFF. With SCALE on, each next chord note goes as many scale notes up as the chord's own interval spans: a second 1, a third 2, a fourth 3, a fifth 4, a sixth 5, a seventh 6. The SC types build that way already. Inversion and STRUM work as before. The highest note any chord reaches stays 125.
+- An iPad names a port "device port", unless the port's name starts with the device's name. With the device named LOOP.Y, each port shows by its own name.
+- M-Flasher looks for a model word in the USB name (smk37 and the like). LOOP.Y has none.
+
+**Checked**
+
+- Applied to a clean DnBOX 0.0.26: 101 files. The 98 of 1.0.20, plus `app/x0x.h` (a comment), the new FOLLOW test and the latency test's script. Every file matches the repository.
+- A new host test, `ck_follow_test.c`: 17,418,245 checks, 0 failures. It checks the B minor chords, every chord without FOLLOW as before, and every note of every chord with FOLLOW: in the scale and at most 127. It covers the 30 chords, 24 scales, 12 roots, the 12 chord keys, the 7 octaves, NEAR and FILTER, and inversions 0 to 3.
+- Host tests of the parts that changed, all PASS:
+  - The clip knobs, the chord display (7,050 draws) and the SMC pages: UI 8,238 checks, reachability, clip visibility 4,860, lock 900.
+  - The clip latency equivalence, updated for FOLLOW: 20,459,520 key cases and 414,720 arp cases.
+  - Held chords, the panic chord (81), the project reset (17), the strum overlap (32), the clip keys, the APC40 map and the USB clear.
+  - The USB names, updated for LOOP.Y and the new ids.
+- USB descriptors. MIDI only: 2 ports, 133 bytes, id 0x3738. Screen version: 3 ports, 165 bytes, id 0x0005.
+- Compiled for the MIDI-only and the screen version, with no errors or warnings.
+- Not yet tested on the keyboard.
 
 ## 1.0.20 ALPHA (the screen version only)
 

@@ -407,6 +407,72 @@ static void test_loopy_flash_is_held_and_blinks_on_beat(void)
     assert(vel[0x20] == 0u && !(flags[0x20] & SMK_APC40_CELL_QUEUED));
 }
 
+/* 1.0.19 (the owner's videos of 22.12.2026: a clip that Loopy flashed jumped between its colour and an empty cell
+ * about 5 times a second and never became queued). A flash whose every message comes twice (2 ms apart): the cell
+ * keeps its colour all the time and is queued after its second on, as with single messages; when the flash ends on
+ * an off, the cell clears after the queued state ends. */
+static void flash_run(uint8_t vel[SMK_APC40_CLIP_COUNT], uint8_t ch[SMK_APC40_CLIP_COUNT],
+                      uint8_t flags[SMK_APC40_CLIP_COUNT], uint8_t tick[SMK_APC40_CLIP_COUNT],
+                      uint32_t from, uint32_t to, uint32_t lit, uint32_t dark, uint32_t copies,
+                      uint32_t queued_from, uint8_t colour)
+{
+    uint32_t ms, c;
+    uint8_t last16 = (uint8_t)(from >> 4);
+    for (ms = from; ms < to; ms++) {
+        uint32_t p = (ms - from) % (lit + dark);
+        for (c = 0u; c < copies; c++)
+            if (p == 2u * c)
+                smk_apc40_cell_event(vel, ch, flags, tick, 37u, 0u, colour, (uint8_t)(ms >> 4));
+            else if (p == lit + 2u * c)
+                smk_apc40_cell_event(vel, ch, flags, tick, 37u, 0u, 0u, (uint8_t)(ms >> 4));
+        if ((uint8_t)(ms >> 4) != last16) {
+            last16 = (uint8_t)(ms >> 4);
+            smk_apc40_cells_age(vel, ch, flags, tick, last16);
+        }
+        assert(vel[37] == colour);                               /* never dark: no flicker */
+        if (ms >= queued_from)
+            assert(flags[37] & SMK_APC40_CELL_QUEUED);
+    }
+}
+static void test_flash_with_doubled_messages_is_held(void)
+{
+    uint8_t vel[SMK_APC40_CLIP_COUNT] = {0}, ch[SMK_APC40_CLIP_COUNT] = {0};
+    uint8_t flags[SMK_APC40_CLIP_COUNT] = {0}, tick[SMK_APC40_CLIP_COUNT] = {0};
+    uint32_t ms;
+    smk_apc40_cell_event(vel, ch, flags, tick, 37u, 0u, 51u, 0u);              /* the Keys clip, idle purple */
+    flash_run(vel, ch, flags, tick, 1000u, 3000u, 100u, 100u, 2u, 1450u, 49u);   /* its last messages: off at 2900 */
+    for (ms = 3000u; ms < 3500u; ms += 16u)
+        smk_apc40_cells_age(vel, ch, flags, tick, (uint8_t)(ms >> 4));
+    assert(vel[37] == 0u && !(flags[37] & SMK_APC40_CELL_QUEUED));
+}
+/* 1.0.19: the phases of a flash may be up to 320 ms long (280 ms here), single or doubled messages */
+static void test_slow_flash_is_held(void)
+{
+    uint8_t vel[SMK_APC40_CLIP_COUNT] = {0}, ch[SMK_APC40_CLIP_COUNT] = {0};
+    uint8_t flags[SMK_APC40_CLIP_COUNT] = {0}, tick[SMK_APC40_CLIP_COUNT] = {0};
+    smk_apc40_cell_event(vel, ch, flags, tick, 37u, 0u, 51u, 0u);
+    flash_run(vel, ch, flags, tick, 1000u, 4000u, 280u, 280u, 1u, 2180u, 49u);
+    memset(vel, 0, sizeof vel); memset(ch, 0, sizeof ch); memset(flags, 0, sizeof flags); memset(tick, 0, sizeof tick);
+    smk_apc40_cell_event(vel, ch, flags, tick, 37u, 0u, 51u, 0u);
+    flash_run(vel, ch, flags, tick, 1000u, 4000u, 280u, 280u, 2u, 2180u, 49u);
+}
+/* 1.0.19: single short blinks far apart (a Loopy refresh now and then) never make a flash, even with a colour that
+ * comes again in between */
+static void test_far_blinks_are_not_a_flash(void)
+{
+    uint8_t vel[SMK_APC40_CLIP_COUNT] = {0}, ch[SMK_APC40_CLIP_COUNT] = {0};
+    uint8_t flags[SMK_APC40_CLIP_COUNT] = {0}, tick[SMK_APC40_CLIP_COUNT] = {0};
+    uint32_t t;
+    smk_apc40_cell_event(vel, ch, flags, tick, 37u, 0u, 49u, 0u);
+    for (t = 1000u; t < 12000u; t += 1500u) {
+        smk_apc40_cell_event(vel, ch, flags, tick, 37u, 0u, 49u, (uint8_t)((t - 700u) >> 4));    /* the same again */
+        smk_apc40_cell_event(vel, ch, flags, tick, 37u, 0u, 0u, (uint8_t)(t >> 4));
+        smk_apc40_cell_event(vel, ch, flags, tick, 37u, 0u, 49u, (uint8_t)((t + 40u) >> 4));
+        smk_apc40_cells_age(vel, ch, flags, tick, (uint8_t)((t + 600u) >> 4));
+        assert(vel[37] == 49u && !(flags[37] & SMK_APC40_CELL_QUEUED));
+    }
+}
+
 /* Blink period against MIDI Clock: one cycle per 24 ticks, 12 on and 12 off. */
 static void test_blink_period_is_one_beat(void)
 {
@@ -556,6 +622,9 @@ int main(void)
     test_lcd_map_fits_used_area();
     test_loopy_refresh_keeps_last_colors();
     test_loopy_flash_is_held_and_blinks_on_beat();
+    test_flash_with_doubled_messages_is_held();
+    test_slow_flash_is_held();
+    test_far_blinks_are_not_a_flash();
     test_blink_period_is_one_beat();
     test_row_launch_on_small_page_keeps_clips();
     test_scene_launch_and_cue_bursts_keep_other_clips();

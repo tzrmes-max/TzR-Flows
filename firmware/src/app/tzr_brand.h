@@ -10,8 +10,11 @@
 #ifndef TZR_BY
 #define TZR_BY "By TzR Flows"
 #endif
+#ifndef TZR_USB_NAME
+#define TZR_USB_NAME "LOOP.Y"               /* 1.0.21: the keyboard's USB name, short (usb_product_name.h) */
+#endif
 #ifndef TZR_VERSION
-#define TZR_VERSION "1.0.20B"
+#define TZR_VERSION "1.0.21"
 #endif
 /* The version as the keyboard shows it (the boot screen, ABOUT). SCRNCAST, the screen version, adds SC (screen cast)
  * next to it; the viewer's HELLO carries TZR_VERSION alone. */

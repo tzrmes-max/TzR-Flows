@@ -72,7 +72,7 @@ static uint32_t packed_len;             /* the last save's (or load's) packed st
  * range (for example an older object): all go back to the defaults. An older object without ck_x1/ck_x2 loads
  * zeros there: the defaults. */
 static const uint8_t CK_DEF[12] = {11, 0, 0, 0, 0, 0, 9, 0, 4, 0, 0, 0},
-                     CK_MAX[12] = {15, 11, 23, 1, 29, 5, 12, 3, 9, 3, 63, 127};
+                     CK_MAX[12] = {15, 11, 23, 1, 29, 5, 12, 3, 9, 3, 127, 127};   /* (1.0.21: ck_x1 bit 6, FOLLOW) */
 _Static_assert(__builtin_offsetof(settings_t, ck_x2) - __builtin_offsetof(settings_t, ck_ch) == 11,
                "clock settings must remain twelve adjacent bytes");
 _Static_assert(sizeof CK_MAX == 12, "clock settings bounds must cover twelve fields");

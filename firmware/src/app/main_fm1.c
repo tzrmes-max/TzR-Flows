@@ -1688,8 +1688,9 @@ CK_FN static uint32_t ck_key_notes(uint32_t k, uint8_t *out)
         out[0] = (uint8_t)(CK_BASE_NOTE + 12 * ck_oct + (int32_t)k);
         return 1u;
     }
-    return ck_notes(CK_BASE_NOTE + 12 * ck_oct + (int32_t)k, ck_mask(sp->ck_scale, sp->ck_root), cp->on & CK_M_SCALE ? sp->ck_snap + 1u : 0u,
-                    c ? (int32_t)sp->ck_chord : -1, c ? sp->ck_inv : 0u, out);
+    return ck_notes_f(CK_BASE_NOTE + 12 * ck_oct + (int32_t)k, ck_mask(sp->ck_scale, sp->ck_root), cp->on & CK_M_SCALE ? sp->ck_snap + 1u : 0u,
+                      c ? (int32_t)sp->ck_chord : -1, c ? sp->ck_inv : 0u,
+                      c && (cp->on & CK_M_SCALE) ? (uint32_t)sp->ck_x1 >> 6 & 1u : 0u, out);   /* (1.0.21: FOLLOW) */
 }
 CK_FN static void ck_arp_stop_note(void)
 {
@@ -1983,10 +1984,10 @@ static const uint16_t CK_MODE_C[3] = {RGB(90, 200, 255), RGB(255, 150, 40), RGB(
 static const uint8_t CK_FLD[CK_NE][2] = {
     {CK_O(ck_root), 0}, {CK_O(ck_scale), 0}, {CK_O(ck_snap), 0}, {CK_O(ck_chord), 0}, {CK_O(ck_inv), 0},
     {CK_O(ck_x2), 4}, {CK_O(ck_ord), 0}, {CK_O(ck_rate), 0}, {CK_O(ck_oct), 0}, {CK_O(ck_gate), 0},
-    {CK_O(ck_x1), 0}, {CK_O(ck_x1), 3}, {CK_O(ck_x2), 0}, {0, 0}, {0, 0}};
-static const char CK_FLD_N[] = "ROOT\0SCALE\0SNAP\0CHORD\0INV\0STRUM\0ORDER\0RATE\0OCT\0GATE\0SWING\0HUMAN\0RHYTHM\0LATCH\0ON";
+    {CK_O(ck_x1), 0}, {CK_O(ck_x1), 3}, {CK_O(ck_x2), 0}, {0, 0}, {0, 0}, {CK_O(ck_x1), 6}};   /* (FOLLOW: bit 6) */
+static const char CK_FLD_N[] = "ROOT\0SCALE\0SNAP\0CHORD\0INV\0STRUM\0ORDER\0RATE\0OCT\0GATE\0SWING\0HUMAN\0RHYTHM\0LATCH\0ON\0FOLLOW";
 static const char *const CK_LIST[CK_NE] = {CK_ROOT_N, CK_SCALE_N, "NEAR\0FILTER", CK_CHORD_N, "ROOT\0/1\0/2\0/3", 0,
-                                            CK_ORD_N, CK_RATE_N, 0, 0, 0, 0, CK_RHY_N, "OFF\0ON", "OFF\0ON"};
+                                            CK_ORD_N, CK_RATE_N, 0, 0, 0, 0, CK_RHY_N, "OFF\0ON", "OFF\0ON", "OFF\0SCALE"};
 /* the mask of a field's bits (its highest value rounded up to 2^n - 1) */
 CK_FN static uint32_t ck_fmask(uint32_t f)
 {
@@ -2005,7 +2006,7 @@ CK_FN static void ck_set(uint32_t f, uint32_t v)
 {
     CK_BASE;
     uint8_t *b = (uint8_t *)&proj.set + CK_FLD[f][0];
-    uint32_t m = ck_fmask(f) << CK_FLD[f][1], nt = f <= CK_E_INV;
+    uint32_t m = ck_fmask(f) << CK_FLD[f][1], nt = f <= CK_E_INV || f == CK_E_FOLLOW;
     cp->pg = (uint8_t)((cp->pg & 3u) | f << 4);
     ui.act_t = plat_ms();                                   /* (the autosave waits for quiet) */
     if (f == CK_E_ON) {
@@ -2083,7 +2084,7 @@ int smk_ck_smc_turn(int n, int delta)
     if (!ck_page_on())
         return 1;                       /* the grid hides the X0X parameter page */
     pg = (ck.pg & 3u) - 1u;
-    if (n < 0 || n >= (pg == 2u ? 8 : 4))
+    if (n < 0 || n >= (pg == 2u ? 8 : pg == 1u ? 5 : 4))   /* (1.0.21: CHORD has FOLLOW) */
         return 1;
     f = CK_PAGE_FIELDS[pg][n];
     v = (int)ck_get(f) + delta;
@@ -2467,7 +2468,7 @@ static void ck_page_draw(void)
     CK_BASE;
     char t[12];
     uint16_t col[CK_NKEY];
-    uint32_t pg = (cp->pg & 3u) - 1u, k, n, count = pg == 2u ? 9u : 4u;
+    uint32_t pg = (cp->pg & 3u) - 1u, k, n, count = pg == 2u ? 9u : pg == 1u ? 5u : 4u;
     uint16_t c = CK_MODE_C[pg];
     text_c(120, vc(&FONT_T, 124, 12), &FONT_T, "KNOB2 FIELD  KNOB3 / < > VALUE  KEYS PLAY", C_GRAY);
     for (n = 0; n < count; n++) {

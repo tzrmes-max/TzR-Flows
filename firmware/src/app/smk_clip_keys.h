@@ -86,7 +86,14 @@ CK_FN static uint32_t ck_in(uint32_t m, uint32_t note)
  * snap: 0 off, 1 NEAR (the nearest scale note, a tie goes down), 2 FILTER (no note out of the scale).
  * type: the chord, or -1 for none. Return the count (0..CK_MAXN). The input note is 48..84: all notes stay
  * in 0..127. */
-CK_FN static uint32_t ck_notes(uint32_t note, uint32_t m, uint32_t snap, int32_t type, uint32_t inv, uint8_t *out)
+/* LOOP.Y Flow 1.0.21 (29.12.2026, the owner's request): FOLLOW. With SCALE on, each chord note goes the same
+ * number of scale notes above the last one as the chord's own interval spans (a second 1, a third 2, a fourth 3, a
+ * fifth 4, a sixth 5, a seventh 6): the chord keeps its size and takes its quality from the scale. In B minor, MAJ
+ * on E plays E G B, on C# C# E G. The SC types build that way already. The highest note stays 125 (a pentatonic
+ * 13th from B6): tests/host/ck_follow_test.c checks every chord, scale, root, key and octave. */
+static const uint8_t CK_FOLLOW_STEPS[16] = {0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 8, 8, 9};
+CK_FN static uint32_t ck_notes_f(uint32_t note, uint32_t m, uint32_t snap, int32_t type, uint32_t inv, uint32_t follow,
+                                 uint8_t *out)
 {
     uint32_t n = 1, i, t, d, v;
     if (snap && !ck_in(m, note)) {
@@ -112,11 +119,20 @@ CK_FN static uint32_t ck_notes(uint32_t note, uint32_t m, uint32_t snap, int32_t
                     v++;
                     d -= ck_in(m, v);
                 }
+            else if (follow)                                        /* FOLLOW: as many scale notes as the interval */
+                for (v = out[n - 1u], d = CK_FOLLOW_STEPS[t & 15u]; d;) {
+                    v++;
+                    d -= ck_in(m, v);
+                }
             out[n++] = (uint8_t)v;
         }
     for (i = 0; i < inv && i + 1u < n; i++)          /* inversion: the lowest notes go up one octave */
         out[i] = (uint8_t)(out[i] + 12u);
     return n;
+}
+CK_FN static uint32_t ck_notes(uint32_t note, uint32_t m, uint32_t snap, int32_t type, uint32_t inv, uint8_t *out)
+{
+    return ck_notes_f(note, m, snap, type, inv, 0u, out);
 }
 
 /* The arp note for a step. s: the cycle notes (sorted low to high, or in press order for PLAYED), n >= 1.
@@ -140,21 +156,22 @@ CK_FN static uint32_t ck_rhy_pos(uint32_t r, uint32_t s)
 
 /* Fields selected with knob 2 on a stage page. */
 enum { CK_E_ROOT, CK_E_SCALE, CK_E_SNAP, CK_E_CHORD, CK_E_INV, CK_E_STRUM, CK_E_ORD, CK_E_RATE, CK_E_OCT,
-       CK_E_GATE, CK_E_SWING, CK_E_HUMAN, CK_E_RHY, CK_E_LATCH, CK_E_ON, CK_NE };
+       CK_E_GATE, CK_E_SWING, CK_E_HUMAN, CK_E_RHY, CK_E_LATCH, CK_E_ON,
+       CK_E_FOLLOW, CK_NE };   /* LOOP.Y Flow 1.0.21: CHORD's FOLLOW (the scale), after ON: the older fields keep their numbers */
 /* The highest value of each field. */
 static const uint8_t CK_FMAX[CK_NE] = {11, CK_NSCALE - 1, 1, CK_NCHORD - 1, 3, 7, CK_NORD - 1, CK_NRATE - 1, 3, 9, 7, 7,
-                                       CK_NRHY - 1, 1, 1};
+                                       CK_NRHY - 1, 1, 1, 1};
 
 /* Clip keys page state: bits 0-1 page (0 none, 1 SCALE, 2 CHORD, 3 ARP), bits 4-7 selected field. */
 /* The ON field is first on each page, followed by the fields shown on the screen. */
 static const uint8_t CK_PAGE_FIELDS[3][9] = {
     {CK_E_ON, CK_E_ROOT, CK_E_SCALE, CK_E_SNAP, CK_NE},
-    {CK_E_ON, CK_E_CHORD, CK_E_INV, CK_E_STRUM, CK_NE},
+    {CK_E_ON, CK_E_CHORD, CK_E_INV, CK_E_STRUM, CK_E_FOLLOW, CK_NE},
     {CK_E_ON, CK_E_ORD, CK_E_OCT, CK_E_SWING, CK_E_HUMAN, CK_E_RATE, CK_E_GATE, CK_E_RHY, CK_E_LATCH}};
 CK_FN static uint32_t ck_page_field(uint32_t pg, uint32_t f, int32_t d)
 {
     const uint8_t *a = CK_PAGE_FIELDS[pg - 1u];
-    uint32_t i, n = pg == 3u ? 9u : 4u;
+    uint32_t i, n = pg == 3u ? 9u : pg == 2u ? 5u : 4u;   /* (1.0.21: CHORD has FOLLOW too) */
     for (i = 0; i < n && a[i] != f; i++)
         ;
     if (i == n)

@@ -42,7 +42,7 @@ The whole guide, a side project of its own: **https://tzrmes-max.github.io/TzR-F
 
 ## Set up Loopy Pro
 
-The keyboard shows up as **LOOP.Y Flow SMK37 ELITE**, with two USB MIDI ports: **LOOP.Y Control** and **LOOP.Y Drums**.
+The keyboard shows up as **LOOP.Y**, with two USB MIDI ports: **LOOP.Y Control** and **LOOP.Y Drums** (the screen version adds **LOOP.Y Screen**). Since 1.0.21; before, it was LOOP.Y Flow SMK37 ELITE.
 
 Tested in December 2026 with Loopy Pro 2.1 and 2.0.5.
 
