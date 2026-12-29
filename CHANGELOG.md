@@ -47,6 +47,8 @@ LOOP.Y Flow turns DnBOX 0.0.26 into a MIDI controller for Loopy Pro on the M-VAV
 
 ## 1.0.20 ALPHA (the screen version only)
 
+**1.0.20B, its second take (December 29, 2026):** on the owner's iPad, Loopy saw no LOOP.Y Screen. An iPad remembers a USB device by its id with the ports it first had, and 0x3737 had two. The screen version now has an id of its own, 0x0004 (a pid.codes test id, for the ALPHA), so the iPad shows it as a new device with three ports. The MIDI-only packages keep 0x3737. Its version shows as 1.0.20B SC.
+
 **What changed**
 
 - **The screen has a USB port of its own: LOOP.Y Screen.** The screen version (SCRNCAST) now has three ports. The screen goes to the viewer on LOOP.Y Screen, and no longer on LOOP.Y Drums. LOOP.Y Control and LOOP.Y Drums stay as they are.

@@ -450,7 +450,12 @@ static const uint8_t CFG_DESC[] = {
     8, 0x0B, 0, 2 + 2 * FELUCCA_UAC, 1, 1, 0, 0,        /* IAD: audio + MIDI (IF 0-1, 0-3) */
 #else
 #ifndef FELUCCA_USB_PID
-#if BOARD_SMK37 && X0X_SEQ_PORT
+#if BOARD_SMK37 && X0X_SEQ_PORT && TZR_SCR_PORT
+/* LOOP.Y Flow 1.0.20B (29.12.2026): the screen version, with its third port, has an id of its own: 0x0004, a pid.codes
+ * test id, for this ALPHA. An iPad that knew 0x3737 with two ports did not show the third one (Loopy saw no LOOP.Y
+ * Screen); under a new id it shows the device as new, with its three ports. */
+#define FELUCCA_USB_PID 0x0004
+#elif BOARD_SMK37 && X0X_SEQ_PORT
 /* LOOP.Y Flow: its own id. An iPad keeps the first name that it saw for a VID/PID and shows later ports as that
  * one device: DnBOX's 0x0001 shows as "X0X FM-1" (BEHAVIOR.md LIM-06). 1.0.4 to 1.0.15 used 0x0003, a pid.codes
  * test id (private use only). 1.0.16: 0x3737, outside the test range, for the public release (requested from
