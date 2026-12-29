@@ -87,6 +87,14 @@ The open-source revolution is changing the rules of the game again. Together, we
 
 Demo videos, live looping and ways to get in touch: [TzR Flows on YouTube](https://www.youtube.com/@tzrflows4237) · [TzR Flows on Facebook](https://www.facebook.com/p/Tzr-Flows-100083032037176/)
 
+### Thanks
+
+- [Loopy Pro](https://loopypro.com), the looper and DAW that LOOP.Y Flow was made for, and [the community](https://loopypro.com/community/) around it.
+- [DnBOX](https://github.com/gobbajogger/DnBOX), the firmware LOOP.Y Flow is built on, and [Felucca](https://github.com/hugelton/Felucca), which DnBOX grew from. Thank you to their authors, whose notices are in the source. The other open-source code in the firmware, and its authors, are listed in [LICENSING](LICENSING.md).
+- M-VAVE, for the SMK-37.
+- [M-Flasher](https://jvitkauskas.github.io/m-apps/flasher/), a separate app by jvitkauskas, for a second way to install.
+- [MIDIWeb Browser](https://apps.apple.com/app/midiweb-browser/id6757226617), the iPad app that shows the Screen Mirror.
+
 ## License
 
 LOOP.Y Flow is free software under the GNU General Public License v3: see [LICENSE](LICENSE). It's a modified version of DnBOX, as [NOTICE](NOTICE.md) says. It comes with no warranty, and you install it at your own risk. Where each part of the code comes from, and its authors and license: [LICENSING](LICENSING.md). The licenses that come with each package are also on the website, next to the packages: [firmware/licenses](https://tzrmes-max.github.io/TzR-Flows/firmware/licenses/).
