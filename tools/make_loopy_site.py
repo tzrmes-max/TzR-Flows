@@ -315,6 +315,22 @@ WIZARD_HEAD = """<link rel="preconnect" href="https://fonts.googleapis.com">
   #wznav .wz-gap { flex: 1; }
   #wzstuck { margin: 48px 0 0; padding-top: 24px; border-top: 1px solid var(--rule); font-size: 16px; color: var(--mute); }
   .lf-legal { font-size: 14px; color: var(--mute); }
+  /* Dec 30 2026 (the owner: people couldn't find the file for M-Flasher): the files at the top of the installer */
+  #dl { margin-top: clamp(24px, 3vw, 32px); padding: 18px 20px; border-radius: 12px; background: #0B0B10; box-shadow: inset 0 0 0 1px #1C1C24;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
+  #dl .dl-head { flex: 1 1 260px; min-width: 0; color: var(--dim); font-size: 16px; line-height: 1.45; }
+  #dl .dl-head b { display: block; color: var(--ink); font: 600 22px/1.15 'Barlow Semi Condensed', sans-serif; }
+  #dl .dl-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+  #dl .dl-btn { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px 8px 16px; border-radius: 8px;
+    background: var(--ink); color: #000; text-decoration: none; }
+  #dl .dl-btn:hover { color: #000; box-shadow: 0 0 24px rgba(244, 244, 247, .35); }
+  #dl .dl-btn b { display: block; font: 600 18px/1.1 'Barlow Semi Condensed', sans-serif; }
+  #dl .dl-btn small { display: block; font-size: 13px; color: #3A3A45; }
+  #dl .dl-btn.alpha { background: #121217; color: var(--ink); box-shadow: inset 0 0 0 1px #3A3A45; }
+  #dl .dl-btn.alpha:hover { background: #1A1A21; box-shadow: inset 0 0 0 1px #8A8A98; }
+  #dl .dl-btn.alpha small { color: var(--dim); }
+  body[data-wz="5"] #dl { display: none !important; }
+  @media (max-width: 560px) { #dl .dl-btns, #dl .dl-btn { width: 100%; } #dl .dl-btn { justify-content: space-between; } }
   /* what each step shows */
   #installview > h1, #installview > p[data-t="intro"], #installview > p[data-t="direct"], #flowready, #recovery { display: none !important; }
   #browsernotice { display: none !important; }
@@ -352,7 +368,8 @@ WIZARD_TOP = """  <div id="wzhead" aria-live="polite"><p id="wzkick"></p><h1 id=
         "First install? The projects and samples you want to keep are backed up.")) + """
   </div>
 """
-WIZARD_CONNHINT = '  <p id="wzconnhint">Not found? Try another USB data cable, or another USB port.</p>\n'
+WIZARD_CONNHINT = ('  <p id="wzconnhint">Not found? Try another USB data cable, or another USB port. Or '
+                   '<a href="#dl">download the file</a> and <a href="../flasher/">install with M-Flasher</a>.</p>\n')
 WIZARD_CARDS = '    <div id="wzcards" role="radiogroup" aria-label="Firmware"></div>\n'
 WIZARD_INSTALL = """    <div id="wzinstall"><p id="wzline"></p><p id="wzfile"></p>
       <div class="wz-big" id="wzbig"><svg viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="wzgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a3d"/><stop offset=".52" stop-color="#ff3cc8"/><stop offset="1" stop-color="#3cc8ff"/></linearGradient></defs><circle class="wz-bt" cx="80" cy="80" r="68"></circle><circle class="wz-bf" id="wzbf" cx="80" cy="80" r="68" transform="rotate(-90 80 80)"></circle></svg><span class="wz-pct" id="wzpct">0%</span></div>
@@ -376,7 +393,7 @@ WIZARD_END = """  <div class="wz-panel" id="wzdone" style="background: none; box
     <p style="margin: 32px 0 0; display: flex; flex-wrap: wrap; gap: 12px"><a class="wz-btn" href="../" style="text-decoration: none">Back to the home page</a><a class="wz-btn dim" href="../try/" style="text-decoration: none">Try the simulator</a></p>
   </div>
   <div id="wznav"><button type="button" class="wz-btn dim" id="wzback" hidden>Back</button><span class="wz-gap"></span><button type="button" class="wz-btn" id="wznext">Next</button></div>
-  <p id="wzstuck">Stuck? Hold OCT− and OCT+ together for 5 seconds: the keyboard goes into update mode. Then try again, or <a href="../flasher/">install with M-Flasher</a>.</p>
+  <p id="wzstuck">Stuck? Hold OCT− and OCT+ together for 5 seconds: the keyboard goes into update mode. Then try again, or <a href="#dl">download the file</a> and <a href="../flasher/">install with M-Flasher</a>.</p>
 """
 WIZARD_JS = r"""<script>
 // LOOP.Y Flow: the installer, one step at a time (tools/make_loopy_site.py). It shows and hides the installer's own
@@ -759,6 +776,52 @@ def progress_hooks(page):
     return page
 
 
+DL_ARROW = ('<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 4v12m0 0l-5-5m5 5l5-5M5 20h14" '
+            'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+
+
+def download_buttons(catalog, cls):
+    """the published packages of the newest version as download buttons (Dec 30 2026, the owner: people couldn't find
+    the file for M-Flasher): STABLE for each keyboard, then the screen version (ALPHA); the files' own addresses"""
+    entries = catalog.get("versions") or []
+    stable = [v for v in entries if " STABLE " in v["version"] + " "]
+    if not stable:
+        return ""
+    newest = stable[0]["version"].split()[0]
+    out = []
+    for v in entries:
+        number, kind = (v["version"].split() + ["", ""])[:2]
+        if number != newest:
+            continue
+        for model, pkg in v["models"].items():
+            name = pkg["pkg"].rsplit("/", 1)[-1]
+            alpha = kind == "ALPHA"
+            title = (model.capitalize() + " · SCRNCAST") if "SCRNCAST" in v["version"] else "SMK-37 " + model.capitalize()
+            small = f"{number} {kind}" + (", for testing" if alpha else "")
+            out.append(f'<a class="{cls}{" alpha" if alpha else ""}" href="../firmware/{name}" download>'
+                       f'<span><b>{title}</b><small>{small}</small></span>{DL_ARROW}</a>')
+    return "".join(out)
+
+
+def install_downloads(catalog):
+    btns = download_buttons(catalog, "dl-btn")
+    if not btns:
+        return ""
+    return ('  <section id="dl" aria-labelledby="dlhead"><div class="dl-head"><b id="dlhead">Installing with M-Flasher?</b>'
+            'Download the file for your keyboard here, then follow <a href="../flasher/">the M-Flasher guide</a>.</div>'
+            '<div class="dl-btns">' + btns + '</div></section>\n')
+
+
+def flasher_downloads(catalog):
+    btns = download_buttons(catalog, "dl-btn")
+    if not btns:
+        return ""
+    return ('<section class="dl" id="download" aria-labelledby="dlh"><h2 id="dlh">Download LOOP.Y Flow</h2>'
+            '<p>The firmware file for your keyboard, ending in .fwsc. STABLE is the official version. SCRNCAST shows the '
+            "keyboard's screen on the iPad, and is for testing only.</p>"
+            '<div class="dl-btns">' + btns + '</div></section>\n')
+
+
 def wizard(page):
     """The installer as a wizard in the site's look (WIZARD_*): its parts placed in the page, nothing in the install
     changed"""
@@ -821,6 +884,7 @@ def installer(catalog, approvals=None):
                "Technical log: every version's changes, from 1.0 to now</a></p>\n")
     page = rep(page, "</body>", PROGRESS_JS + "</body>")
     page = wizard(page)
+    page = rep(page, '  <div id="installview">\n', '  <div id="installview">\n' + install_downloads(catalog))
     page = rep(page, "/*CATALOG*/", json.dumps(catalog, separators=(",", ":")))
     if approvals:                                       # the packages the owner published (--firmware)
         page = rep(page, "const NIGHTLY_PUBLISHER_APPROVALS = Object.freeze({});",
@@ -896,6 +960,10 @@ def main():
         if guide.count("<!--FLOWER-->") != 1:
             raise SystemExit(f"{src}: expected 1 <!--FLOWER-->")
         (out / name).mkdir()
+        if name == "flasher":                       # the files for M-Flasher, at the top of its guide
+            if guide.count("<!--DOWNLOADS-->") != 1:
+                raise SystemExit(f"{src}: expected 1 <!--DOWNLOADS-->")
+            guide = guide.replace("<!--DOWNLOADS-->\n", flasher_downloads(catalog))
         (out / name / "index.html").write_text(guide.replace("<!--FLOWER-->", FLOWER), encoding="utf-8")
     # the licenses that go with every package (LICENSING.md: LICENSE, LICENSING.md and LICENSES/Apache-2.0.txt with
     # each .fwsc), with the Bluetooth controller's MPL-2.0 and the break generator's MIT notice, as plain text
