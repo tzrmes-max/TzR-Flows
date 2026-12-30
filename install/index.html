@@ -5667,6 +5667,19 @@ refreshJourney();
   journey();
 })();
 </script>
+<script>
+/* Dec 30 2026 (the owner): a count of the firmware downloads, any package, and of the installs started here. Abacus
+   (abacus.jasoncameron.dev: free, no account) keeps the numbers; the links and the install are untouched. */
+(() => {
+  const hit = (k) => { try { fetch("https://abacus.jasoncameron.dev/hit/tzr-loopyflow/" + k, { keepalive: true }).catch(() => {}); } catch (e) {} };
+  document.addEventListener("click", (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t) return;
+    if (t.closest('a[href$=".fwsc"], a#download')) { hit("downloads"); hit("file-downloads"); }
+    else if (t.closest("#go")) { hit("downloads"); hit("web-installs"); }
+  }, true);
+})();
+</script>
 </body>
 </html>
 
