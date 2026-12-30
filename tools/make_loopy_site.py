@@ -776,6 +776,9 @@ def progress_hooks(page):
     return page
 
 
+# a count of the downloads (any package) and of the installs started, on the installer and the M-Flasher guide
+COUNTER_JS = '<script>\n/* Dec 30 2026 (the owner): a count of the firmware downloads, any package, and of the installs started here. Abacus\n   (abacus.jasoncameron.dev: free, no account) keeps the numbers; the links and the install are untouched. */\n(() => {\n  const hit = (k) => { try { fetch("https://abacus.jasoncameron.dev/hit/tzr-loopyflow/" + k, { keepalive: true }).catch(() => {}); } catch (e) {} };\n  document.addEventListener("click", (e) => {\n    const t = e.target instanceof Element ? e.target : null;\n    if (!t) return;\n    if (t.closest(\'a[href$=".fwsc"], a#download\')) { hit("downloads"); hit("file-downloads"); }\n    else if (t.closest("#go")) { hit("downloads"); hit("web-installs"); }\n  }, true);\n})();\n</script>\n'
+
 DL_ARROW = ('<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 4v12m0 0l-5-5m5 5l5-5M5 20h14" '
             'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>')
 
@@ -906,6 +909,7 @@ def installer(catalog, approvals=None):
                "    want = avail[0];\n"
                "  }\n"
                "  if (want) {")
+    page = rep(page, "</body>", COUNTER_JS + "</body>")   # the download count, last
     return page
 
 
@@ -964,6 +968,9 @@ def main():
             if guide.count("<!--DOWNLOADS-->") != 1:
                 raise SystemExit(f"{src}: expected 1 <!--DOWNLOADS-->")
             guide = guide.replace("<!--DOWNLOADS-->\n", flasher_downloads(catalog))
+            if guide.count("</body>") != 1:
+                raise SystemExit(f"{src}: expected 1 </body>")
+            guide = guide.replace("</body>", COUNTER_JS + "</body>")
         (out / name / "index.html").write_text(guide.replace("<!--FLOWER-->", FLOWER), encoding="utf-8")
     # the licenses that go with every package (LICENSING.md: LICENSE, LICENSING.md and LICENSES/Apache-2.0.txt with
     # each .fwsc), with the Bluetooth controller's MPL-2.0 and the break generator's MIT notice, as plain text
