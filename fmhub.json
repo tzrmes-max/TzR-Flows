@@ -1,0 +1,17 @@
+{
+  "displayname": "LOOP.Y Flow",
+  "what": "Free firmware for the M-VAVE SMK-37 with full native Loopy Pro integration: your Loopy clips on the pads in their own colours, the keyboard's screen in sync, drum pads and a drum machine that follows Loopy's tempo, and scale, chord and arp on the keys. MIDI over USB.",
+  "author": "TzR Flows",
+  "kinds": [
+    "other",
+    "drums",
+    "chords"
+  ],
+  "devices": [
+    "m-vave-smk-37-elite"
+  ],
+  "video": "https://youtu.be/hePXjxp9TkA",
+  "play": "https://tzrmes-max.github.io/TzR-Flows/try/",
+  "image": "fmhub.png",
+  "color": "#FF3CC5"
+}
