@@ -748,12 +748,15 @@ export async function installKeepingSlots(up, image, product, board, hooks) {
       let layout = null;
       try { layout = await readSlotLayout(dev.link, 1000, 2); }
       catch (e) {
-        // Only the independently exercised stock Pro _016 no-response path
-        // lacks SMP_INFO. Corrupt replies, USB failures, current X0X and
-        // unclassified firmware must NEVER bypass the prewrite backup gate.
-        const knownStockNoReply = dev.id && dev.id.text === "SMK-37 Pro_016" &&
+        // M-VAVE's original firmware has no SMP_INFO and no sample slots: it doesn't answer slot command 15.
+        // That timeout alone goes ahead, on a keyboard whose firmware version is below 900 (the original
+        // firmware of either model; DnBOX, X0X and LOOP.Y Flow report 900 and up). Until Dec 30 2026 only the
+        // Pro's _016 went ahead, and first installs from the original Elite firmware stopped here. A corrupt
+        // reply, a lost USB connection, or a 900+ firmware that doesn't answer still stops the install.
+        const ver = /_(\d+)$/.exec(String((dev.id && dev.id.text) || ""));
+        const stockNoReply = !!ver && Number(ver[1]) < 900 &&
           e && e.message === "The keyboard did not answer (slot command 15).";
-        if (!knownStockNoReply)
+        if (!stockNoReply)
           throw fail("slotlayout", "Cannot verify the current sample layout before install: " + (e && e.message || e));
       }
       checkedLayout = layout;

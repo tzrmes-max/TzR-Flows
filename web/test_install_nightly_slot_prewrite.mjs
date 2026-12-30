@@ -56,12 +56,30 @@ for (const [label, id, bytes, calls, errorCode] of [
   ["modern bad extension", "SMK-37 Pro_9001050", [1, 80, 0, 0, 0, 0x58, 1, 0], 0, "slotlayout"],
   ["stock Pro 016 no SMP_INFO", "SMK-37 Pro_016", null, 1, null],
   ["stock Pro 016 damaged response", "SMK-37 Pro_016", [1], 0, "slotlayout"],
-  ["unclassified 017 no reply", "SMK-37 Pro_017", null, 0, "slotlayout"],
+  // Dec 30 2026: the original firmware of either model (version below 900) goes ahead when it doesn't answer
+  ["stock Pro 017 no SMP_INFO", "SMK-37 Pro_017", null, 1, null],
+  ["stock Elite no SMP_INFO", "SMK-37 Elite_015", null, 1, null],
+  ["stock Elite damaged response", "SMK-37 Elite_015", [1], 0, "slotlayout"],
+  ["stock Elite bad extension", "SMK-37 Elite_015", [1, 80, 0, 0, 0, 0x58, 1, 0], 0, "slotlayout"],
+  ["LOOP.Y Flow 900 no reply", "SMK-37 Elite_900", null, 0, "slotlayout"],
+  ["X0X Elite no reply", "SMK-37 Elite_9000702", null, 0, "slotlayout"],
+  ["no version no reply", "SMK-37 Elite", null, 0, "slotlayout"],
 ]) {
   const r = await attempt(id, bytes);
   ok(r.installs === calls, label + ": expected install count");
   ok((r.error && r.error.code || null) === errorCode, label + ": expected outcome");
   ok(r.closes === 1 && r.commands > 0, label + ": closed link after probe");
+}
+{
+  // Dec 30 2026: a lost USB connection is no timeout, even on the original firmware
+  let installs = 0;
+  const link = { drain() {}, send() { return false; }, async read() { return null; }, close() {} };
+  const up = { async find() { return { link, id: { model: "SMK-37 Elite", text: "SMK-37 Elite_015" } }; },
+    async install() { installs++; return "synthetic-installed"; } };
+  let error = null;
+  try { await installKeepingSlots(up, new Uint8Array(16), "SMK-37 Elite_900", "smk", { sameKeyboard: () => true }); }
+  catch (e) { error = e; }
+  ok(installs === 0 && error && error.code === "slotlayout", "stock Elite lost USB: no install");
 }
 if (typeof process !== "undefined") console.log("installer SMP_INFO prewrite checked: " + checks + "/" + checks);
 
